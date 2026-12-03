@@ -1,0 +1,12 @@
+# host score = max(0, 100 - sum(weight[severity] for each unique finding))
+# Quantum-vulnerable signatures (SSH-SIG-001) count once per host as Low,
+# so the best score possible today is 97.
+weights:
+  high: 30
+  medium: 10
+  low: 3
+  info: 0
+bands:
+  - {name: Ready, min: 90}
+  - {name: Partial, min: 60}
+  - {name: Exposed, min: 0}

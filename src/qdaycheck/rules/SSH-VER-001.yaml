@@ -1,0 +1,10 @@
+id: SSH-VER-001
+title: OpenSSH is older than 9.0, so it has no post-quantum key exchange
+severity: high
+category: key-exchange
+why: >-
+  Without a hybrid post-quantum key exchange, recorded SSH sessions can be
+  decrypted later by a quantum computer ("harvest now, decrypt later").
+fix: Upgrade OpenSSH to 9.9 or later (10.0 or later makes ML-KEM the default).
+references:
+  - https://www.openssh.org/pq.html

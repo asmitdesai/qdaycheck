@@ -1,0 +1,11 @@
+id: SSH-SIG-001
+title: SSH keys use signatures that quantum computers can forge
+severity: low
+category: signature
+why: >-
+  RSA, ECDSA and Ed25519 signatures can be forged by a large quantum
+  computer. OpenSSH has no post-quantum host or user keys yet, so there is
+  nothing to change today; this counts once per host.
+fix: No action yet. Keep the inventory and rotate these keys when OpenSSH ships post-quantum signatures.
+references:
+  - https://www.openssh.org/pq.html

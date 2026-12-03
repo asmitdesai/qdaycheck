@@ -1,0 +1,4 @@
+Include /etc/ssh/sshd_config.d/*
+#Port 22
+AuthorizedKeysFile .ssh/authorized_keys
+UsePAM yes

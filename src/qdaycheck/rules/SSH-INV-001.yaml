@@ -1,0 +1,7 @@
+id: SSH-INV-001
+title: SSH key inventory
+severity: info
+category: inventory
+why: Every SSH key found, with its type, size, path and fingerprint. This feeds the CBOM.
+fix: Nothing to fix. Use the inventory to plan key rotation.
+references: []

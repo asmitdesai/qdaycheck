@@ -1,0 +1,60 @@
+# Version facts that rules depend on. Update this file, not the code, when
+# OpenSSH, OpenSSL or macOS ship new post-quantum support.
+# Sources:
+#   https://www.openssh.org/pq.html
+#   https://www.openssh.org/releasenotes.html (9.0, 9.9, 10.0, 10.1)
+#   https://openssl-library.org/news/openssl-3.5-notes
+#   https://support.apple.com/en-gb/122756 (macOS 26 TLS change)
+
+openssh:
+  # First version with any hybrid post-quantum key exchange (sntrup761x25519, default).
+  pq_kex_since: "9.0"
+  # First version with the NIST ML-KEM hybrid (mlkem768x25519-sha256).
+  mlkem_since: "9.9"
+  # ML-KEM hybrid becomes the default preferred key exchange.
+  mlkem_default_since: "10.0"
+  # ssh(1) warns when a non-post-quantum key exchange is negotiated (WarnWeakCrypto).
+  pq_warning_since: "10.1"
+
+  # Built-in default KexAlgorithms, used when sshd -T / ssh -G cannot be run
+  # and the config does not set KexAlgorithms. First matching "from" wins
+  # (list is ordered newest first).
+  default_kex:
+    - from: "10.0"
+      algorithms: [mlkem768x25519-sha256, sntrup761x25519-sha512, sntrup761x25519-sha512@openssh.com,
+                   curve25519-sha256, curve25519-sha256@libssh.org, ecdh-sha2-nistp256,
+                   ecdh-sha2-nistp384, ecdh-sha2-nistp521, diffie-hellman-group-exchange-sha256,
+                   diffie-hellman-group16-sha512, diffie-hellman-group18-sha512,
+                   diffie-hellman-group14-sha256]
+    - from: "9.9"
+      algorithms: [sntrup761x25519-sha512, sntrup761x25519-sha512@openssh.com, mlkem768x25519-sha256,
+                   curve25519-sha256, curve25519-sha256@libssh.org, ecdh-sha2-nistp256,
+                   ecdh-sha2-nistp384, ecdh-sha2-nistp521, diffie-hellman-group-exchange-sha256,
+                   diffie-hellman-group16-sha512, diffie-hellman-group18-sha512,
+                   diffie-hellman-group14-sha256]
+    - from: "9.0"
+      algorithms: [sntrup761x25519-sha512@openssh.com, curve25519-sha256, curve25519-sha256@libssh.org,
+                   ecdh-sha2-nistp256, ecdh-sha2-nistp384, ecdh-sha2-nistp521,
+                   diffie-hellman-group-exchange-sha256, diffie-hellman-group16-sha512,
+                   diffie-hellman-group18-sha512, diffie-hellman-group14-sha256]
+    - from: "0"
+      algorithms: [curve25519-sha256, curve25519-sha256@libssh.org, ecdh-sha2-nistp256,
+                   ecdh-sha2-nistp384, ecdh-sha2-nistp521, diffie-hellman-group-exchange-sha256,
+                   diffie-hellman-group16-sha512, diffie-hellman-group18-sha512,
+                   diffie-hellman-group14-sha256]
+
+# Key exchange algorithm names that are hybrid post-quantum.
+pq_kex_algorithms:
+  mlkem768x25519-sha256: {family: ML-KEM-768 + X25519, nist_standard: true, nist_level: 3}
+  mlkem768nistp256-sha256: {family: ML-KEM-768 + P-256, nist_standard: true, nist_level: 3}
+  mlkem1024nistp384-sha384: {family: ML-KEM-1024 + P-384, nist_standard: true, nist_level: 5}
+  sntrup761x25519-sha512: {family: sntrup761 + X25519, nist_standard: false, nist_level: 2}
+  sntrup761x25519-sha512@openssh.com: {family: sntrup761 + X25519, nist_standard: false, nist_level: 2}
+
+openssl:
+  # X25519MLKEM768 available and in the default TLS groups list.
+  mlkem_default_since: "3.5"
+
+macos:
+  # URLSession / Network.framework advertise X25519MLKEM768 in TLS 1.3.
+  tls_mlkem_default_since: "26.0"

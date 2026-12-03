@@ -1,0 +1,11 @@
+id: SSH-KEX-002
+title: sshd offers hybrid key exchange but prefers a classical one
+severity: medium
+category: key-exchange
+why: >-
+  The client's preference order usually wins in SSH, but listing a classical
+  algorithm first on the server signals the wrong default and can lead to
+  classical-only sessions with clients that follow server order.
+fix: Reorder KexAlgorithms in sshd_config so the hybrid post-quantum algorithms come first.
+references:
+  - https://www.openssh.org/pq.html

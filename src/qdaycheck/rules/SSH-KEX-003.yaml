@@ -1,0 +1,11 @@
+id: SSH-KEX-003
+title: The SSH client config removes post-quantum key exchange
+severity: high
+category: key-exchange
+why: >-
+  The installed ssh client supports hybrid post-quantum key exchange, but the
+  client configuration removes it, so outbound sessions from this machine use
+  classical key exchange.
+fix: Remove the KexAlgorithms override from ssh_config (or ~/.ssh/config), or put the hybrid algorithms first.
+references:
+  - https://www.openssh.org/pq.html

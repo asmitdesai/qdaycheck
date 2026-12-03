@@ -1,0 +1,10 @@
+id: SSH-KEX-004
+title: WarnWeakCrypto silences the non-post-quantum key exchange warning
+severity: low
+category: key-exchange
+why: >-
+  OpenSSH 10.1 warns when a connection uses key exchange that is not
+  post-quantum. Turning the warning off hides servers that still need fixing.
+fix: Remove "no-pq-kex" from WarnWeakCrypto unless the remote hosts truly can't be upgraded.
+references:
+  - https://www.openssh.org/txt/release-10.1

@@ -1,0 +1,886 @@
+[
+ {
+  "schema": "1",
+  "tool": {
+   "name": "qdaycheck",
+   "version": "0.1.0.dev0"
+  },
+  "host": {
+   "platform": "linux",
+   "os": "Debian GNU/Linux 11 (bullseye)",
+   "os_id": "debian",
+   "os_version": "11",
+   "hostname": "bastion-01",
+   "scanned_at": "2026-12-01T09:12:00Z",
+   "mode": "live",
+   "image": null,
+   "ran_as_root": true,
+   "versions": {
+    "openssh": "8.4p1",
+    "openssh_server": "8.4p1",
+    "openssl": "1.1.1w",
+    "openssl_flavor": "openssl"
+   }
+  },
+  "score": {
+   "value": 57,
+   "band": "Exposed",
+   "counts": {
+    "high": 1,
+    "medium": 1,
+    "low": 1,
+    "info": 1
+   }
+  },
+  "signature_exposure": 4,
+  "inventory": [
+   {
+    "kind": "library",
+    "name": "openssh-client",
+    "version": "8.4p1",
+    "source": "dpkg:openssh-client"
+   },
+   {
+    "kind": "library",
+    "name": "openssh-server",
+    "version": "8.4p1",
+    "source": "dpkg:openssh-server"
+   },
+   {
+    "kind": "library",
+    "name": "openssl",
+    "version": "1.1.1w",
+    "source": "dpkg:openssl"
+   },
+   {
+    "kind": "ssh_kex",
+    "role": "server",
+    "algorithms": [
+     "curve25519-sha256",
+     "curve25519-sha256@libssh.org",
+     "ecdh-sha2-nistp256",
+     "ecdh-sha2-nistp384",
+     "ecdh-sha2-nistp521",
+     "diffie-hellman-group-exchange-sha256",
+     "diffie-hellman-group16-sha512",
+     "diffie-hellman-group18-sha512",
+     "diffie-hellman-group14-sha256"
+    ],
+    "source": "sshd_config",
+    "confidence": "config-derived"
+   },
+   {
+    "kind": "ssh_kex",
+    "role": "client",
+    "algorithms": [
+     "curve25519-sha256",
+     "curve25519-sha256@libssh.org",
+     "ecdh-sha2-nistp256",
+     "ecdh-sha2-nistp384",
+     "ecdh-sha2-nistp521",
+     "diffie-hellman-group-exchange-sha256",
+     "diffie-hellman-group16-sha512",
+     "diffie-hellman-group18-sha512",
+     "diffie-hellman-group14-sha256"
+    ],
+    "source": "ssh_config",
+    "confidence": "config-derived"
+   },
+   {
+    "kind": "ssh_host_key",
+    "path": "/etc/ssh/ssh_host_ed25519_key.pub",
+    "line": 1,
+    "algorithm": "ed25519",
+    "key_type": "ssh-ed25519",
+    "bits": 256,
+    "fingerprint": "SHA256:Zicg2N+UAPBqRbrzuzlrOXL3l35nZDbCaRaF+S4PTis",
+    "quantum_vulnerable": true,
+    "is_cert": false
+   },
+   {
+    "kind": "ssh_host_key",
+    "path": "/etc/ssh/ssh_host_rsa_key.pub",
+    "line": 1,
+    "algorithm": "rsa",
+    "key_type": "ssh-rsa",
+    "bits": 3072,
+    "fingerprint": "SHA256:pr0vK63bfMVYMwwQNPRweRjBX8Ch0X8y8vzVYRU2ABo",
+    "quantum_vulnerable": true,
+    "is_cert": false
+   },
+   {
+    "kind": "ssh_authorized_key",
+    "path": "/home/alice/.ssh/authorized_keys",
+    "line": 2,
+    "algorithm": "dsa",
+    "key_type": "ssh-dss",
+    "bits": 1024,
+    "fingerprint": "SHA256:RVLnkiaYhB5A/+bIpGu6gEyB4i2YPVc76q4Nu8UjCZU",
+    "quantum_vulnerable": true,
+    "is_cert": false
+   },
+   {
+    "kind": "ssh_authorized_key",
+    "path": "/home/alice/.ssh/authorized_keys",
+    "line": 3,
+    "algorithm": "rsa",
+    "key_type": "ssh-rsa",
+    "bits": 2048,
+    "fingerprint": "SHA256:XYzXP8qInnJIUe4V/EMosCyXhMH8qM1+cq0mPf/7rVg",
+    "quantum_vulnerable": true,
+    "is_cert": false
+   }
+  ],
+  "findings": [
+   {
+    "id": "SSH-VER-001",
+    "severity": "high",
+    "category": "key-exchange",
+    "title": "OpenSSH is older than 9.0, so it has no post-quantum key exchange",
+    "evidence": {
+     "source": "dpkg:openssh-server, dpkg:openssh-client",
+     "value": "server OpenSSH 8.4p1, client OpenSSH 8.4p1"
+    },
+    "why": "Without a hybrid post-quantum key exchange, recorded SSH sessions can be decrypted later by a quantum computer (\"harvest now, decrypt later\").",
+    "fix": "Upgrade OpenSSH to 9.9 or later (10.0 or later makes ML-KEM the default).",
+    "confidence": "exact",
+    "references": [
+     "https://www.openssh.org/pq.html"
+    ]
+   },
+   {
+    "id": "SSH-SIG-002",
+    "severity": "medium",
+    "category": "signature",
+    "title": "DSA key, or RSA key under 3072 bits",
+    "evidence": {
+     "source": "key files",
+     "value": "/home/alice/.ssh/authorized_keys:2 dsa-1024; /home/alice/.ssh/authorized_keys:3 rsa-2048",
+     "count": 2
+    },
+    "why": "These keys are already below today's classical strength floor (112-bit security), before quantum computers enter the picture.",
+    "fix": "Replace them with Ed25519 keys now (ssh-keygen -t ed25519) and remove the old ones.",
+    "confidence": "exact",
+    "references": [
+     "https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final"
+    ]
+   },
+   {
+    "id": "SSH-SIG-001",
+    "severity": "low",
+    "category": "signature",
+    "title": "SSH keys use signatures that quantum computers can forge",
+    "evidence": {
+     "source": "key files",
+     "value": "4 quantum-vulnerable keys",
+     "count": 4
+    },
+    "why": "RSA, ECDSA and Ed25519 signatures can be forged by a large quantum computer. OpenSSH has no post-quantum host or user keys yet, so there is nothing to change today; this counts once per host.",
+    "fix": "No action yet. Keep the inventory and rotate these keys when OpenSSH ships post-quantum signatures.",
+    "confidence": "exact",
+    "references": [
+     "https://www.openssh.org/pq.html"
+    ]
+   },
+   {
+    "id": "SSH-INV-001",
+    "severity": "info",
+    "category": "inventory",
+    "title": "SSH key inventory",
+    "evidence": {
+     "source": "key files",
+     "value": "4 SSH keys inventoried",
+     "count": 4
+    },
+    "why": "Every SSH key found, with its type, size, path and fingerprint. This feeds the CBOM.",
+    "fix": "Nothing to fix. Use the inventory to plan key rotation.",
+    "confidence": "exact",
+    "references": []
+   }
+  ]
+ },
+ {
+  "schema": "1",
+  "tool": {
+   "name": "qdaycheck",
+   "version": "0.1.0.dev0"
+  },
+  "host": {
+   "platform": "linux",
+   "os": "Ubuntu 24.04.1 LTS",
+   "os_id": "ubuntu",
+   "os_version": "24.04",
+   "hostname": "web-02",
+   "scanned_at": "2026-12-02T14:03:00Z",
+   "mode": "live",
+   "image": null,
+   "ran_as_root": true,
+   "versions": {
+    "openssh": "9.6p1",
+    "openssh_server": "9.6p1",
+    "openssl": "3.0.13",
+    "openssl_flavor": "openssl"
+   }
+  },
+  "score": {
+   "value": 57,
+   "band": "Exposed",
+   "counts": {
+    "high": 1,
+    "medium": 1,
+    "low": 1,
+    "info": 1
+   }
+  },
+  "signature_exposure": 2,
+  "inventory": [
+   {
+    "kind": "library",
+    "name": "openssh-client",
+    "version": "9.6p1",
+    "source": "dpkg:openssh-client"
+   },
+   {
+    "kind": "library",
+    "name": "openssh-server",
+    "version": "9.6p1",
+    "source": "dpkg:openssh-server"
+   },
+   {
+    "kind": "library",
+    "name": "openssl",
+    "version": "3.0.13",
+    "source": "dpkg:openssl"
+   },
+   {
+    "kind": "ssh_kex",
+    "role": "server",
+    "algorithms": [
+     "curve25519-sha256",
+     "curve25519-sha256@libssh.org",
+     "diffie-hellman-group16-sha512"
+    ],
+    "source": "sshd_config",
+    "confidence": "config-derived"
+   },
+   {
+    "kind": "ssh_kex",
+    "role": "client",
+    "algorithms": [
+     "sntrup761x25519-sha512@openssh.com",
+     "curve25519-sha256",
+     "curve25519-sha256@libssh.org",
+     "ecdh-sha2-nistp256",
+     "ecdh-sha2-nistp384",
+     "ecdh-sha2-nistp521",
+     "diffie-hellman-group-exchange-sha256",
+     "diffie-hellman-group16-sha512",
+     "diffie-hellman-group18-sha512",
+     "diffie-hellman-group14-sha256"
+    ],
+    "source": "ssh_config",
+    "confidence": "config-derived"
+   },
+   {
+    "kind": "ssh_host_key",
+    "path": "/etc/ssh/ssh_host_ecdsa_key.pub",
+    "line": 1,
+    "algorithm": "ecdsa",
+    "key_type": "ecdsa-sha2-nistp384",
+    "bits": 384,
+    "fingerprint": "SHA256:q8tFnibr4CeqnU1pAJVlrhYxz2lcyW4ervm2zjeEERs",
+    "quantum_vulnerable": true,
+    "is_cert": false
+   },
+   {
+    "kind": "ssh_host_key",
+    "path": "/etc/ssh/ssh_host_ed25519_key.pub",
+    "line": 1,
+    "algorithm": "ed25519",
+    "key_type": "ssh-ed25519",
+    "bits": 256,
+    "fingerprint": "SHA256:Zicg2N+UAPBqRbrzuzlrOXL3l35nZDbCaRaF+S4PTis",
+    "quantum_vulnerable": true,
+    "is_cert": false
+   },
+   {
+    "kind": "ssh_user_key",
+    "path": "/home/alice/.ssh/id_ed25519.pub",
+    "line": 1,
+    "algorithm": "ed25519",
+    "key_type": "ssh-ed25519",
+    "bits": 256,
+    "fingerprint": "SHA256:Zicg2N+UAPBqRbrzuzlrOXL3l35nZDbCaRaF+S4PTis",
+    "quantum_vulnerable": true,
+    "is_cert": false
+   }
+  ],
+  "findings": [
+   {
+    "id": "SSH-KEX-001",
+    "severity": "high",
+    "category": "key-exchange",
+    "title": "sshd offers no hybrid post-quantum key exchange",
+    "evidence": {
+     "source": "sshd_config (/etc/ssh/sshd_config, /etc/ssh/sshd_config.d/10-hardening.conf)",
+     "value": "kexalgorithms curve25519-sha256,curve25519-sha256@libssh.org,diffie-hellman-group16-sha512"
+    },
+    "why": "This OpenSSH version supports hybrid post-quantum key exchange, but the server configuration removes it, so every session uses classical key exchange that can be recorded now and decrypted later.",
+    "fix": "Put mlkem768x25519-sha256 (or sntrup761x25519-sha512 on OpenSSH 9.0 to 9.8) at the front of KexAlgorithms in sshd_config, or remove the KexAlgorithms override to use the defaults, then reload sshd.",
+    "confidence": "config-derived",
+    "references": [
+     "https://www.openssh.org/pq.html"
+    ]
+   },
+   {
+    "id": "SSH-VER-002",
+    "severity": "medium",
+    "category": "key-exchange",
+    "title": "OpenSSH offers sntrup761 but not the NIST-standard ML-KEM",
+    "evidence": {
+     "source": "dpkg:openssh-server, dpkg:openssh-client",
+     "value": "server OpenSSH 9.6p1, client OpenSSH 9.6p1"
+    },
+    "why": "OpenSSH 9.0 to 9.8 protects sessions with sntrup761, but ML-KEM is the NIST standard (FIPS 203) that CNSA 2.0 and auditors will expect.",
+    "fix": "Upgrade OpenSSH to 9.9 or later (10.0 or later makes ML-KEM the default).",
+    "confidence": "exact",
+    "references": [
+     "https://www.openssh.org/pq.html",
+     "https://www.openssh.org/txt/release-9.9"
+    ]
+   },
+   {
+    "id": "SSH-SIG-001",
+    "severity": "low",
+    "category": "signature",
+    "title": "SSH keys use signatures that quantum computers can forge",
+    "evidence": {
+     "source": "key files",
+     "value": "2 quantum-vulnerable keys",
+     "count": 2
+    },
+    "why": "RSA, ECDSA and Ed25519 signatures can be forged by a large quantum computer. OpenSSH has no post-quantum host or user keys yet, so there is nothing to change today; this counts once per host.",
+    "fix": "No action yet. Keep the inventory and rotate these keys when OpenSSH ships post-quantum signatures.",
+    "confidence": "exact",
+    "references": [
+     "https://www.openssh.org/pq.html"
+    ]
+   },
+   {
+    "id": "SSH-INV-001",
+    "severity": "info",
+    "category": "inventory",
+    "title": "SSH key inventory",
+    "evidence": {
+     "source": "key files",
+     "value": "3 SSH keys inventoried",
+     "count": 3
+    },
+    "why": "Every SSH key found, with its type, size, path and fingerprint. This feeds the CBOM.",
+    "fix": "Nothing to fix. Use the inventory to plan key rotation.",
+    "confidence": "exact",
+    "references": []
+   }
+  ]
+ },
+ {
+  "schema": "1",
+  "tool": {
+   "name": "qdaycheck",
+   "version": "0.1.0.dev0"
+  },
+  "host": {
+   "platform": "linux",
+   "os": "Example Enterprise Linux 10",
+   "os_id": "example",
+   "os_version": "10",
+   "hostname": "db-01",
+   "scanned_at": "2026-12-02T14:05:00Z",
+   "mode": "live",
+   "image": null,
+   "ran_as_root": true,
+   "versions": {
+    "openssh": "9.9p1",
+    "openssh_server": "9.9p1",
+    "openssl": "3.5.1",
+    "openssl_flavor": "openssl"
+   }
+  },
+  "score": {
+   "value": 87,
+   "band": "Partial",
+   "counts": {
+    "high": 0,
+    "medium": 1,
+    "low": 1,
+    "info": 1
+   }
+  },
+  "signature_exposure": 1,
+  "inventory": [
+   {
+    "kind": "library",
+    "name": "openssh-client",
+    "version": "9.9p1",
+    "source": "binary:/usr/bin/ssh"
+   },
+   {
+    "kind": "library",
+    "name": "openssh-server",
+    "version": "9.9p1",
+    "source": "binary:/usr/sbin/sshd"
+   },
+   {
+    "kind": "library",
+    "name": "openssl",
+    "version": "3.5.1",
+    "source": "/usr/lib64/libcrypto.so.3"
+   },
+   {
+    "kind": "ssh_kex",
+    "role": "server",
+    "algorithms": [
+     "curve25519-sha256",
+     "mlkem768x25519-sha256",
+     "ecdh-sha2-nistp256"
+    ],
+    "source": "sshd_config",
+    "confidence": "config-derived"
+   },
+   {
+    "kind": "ssh_kex",
+    "role": "client",
+    "algorithms": [
+     "mlkem768x25519-sha256",
+     "curve25519-sha256"
+    ],
+    "source": "ssh_config",
+    "confidence": "config-derived"
+   },
+   {
+    "kind": "ssh_host_key",
+    "path": "/etc/ssh/ssh_host_ed25519_key.pub",
+    "line": 1,
+    "algorithm": "ed25519",
+    "key_type": "ssh-ed25519",
+    "bits": 256,
+    "fingerprint": "SHA256:Zicg2N+UAPBqRbrzuzlrOXL3l35nZDbCaRaF+S4PTis",
+    "quantum_vulnerable": true,
+    "is_cert": false
+   }
+  ],
+  "findings": [
+   {
+    "id": "SSH-KEX-002",
+    "severity": "medium",
+    "category": "key-exchange",
+    "title": "sshd offers hybrid key exchange but prefers a classical one",
+    "evidence": {
+     "source": "sshd_config",
+     "value": "kexalgorithms curve25519-sha256,mlkem768x25519-sha256,ecdh-sha2-nistp256"
+    },
+    "why": "The client's preference order usually wins in SSH, but listing a classical algorithm first on the server signals the wrong default and can lead to classical-only sessions with clients that follow server order.",
+    "fix": "Reorder KexAlgorithms in sshd_config so the hybrid post-quantum algorithms come first.",
+    "confidence": "config-derived",
+    "references": [
+     "https://www.openssh.org/pq.html"
+    ]
+   },
+   {
+    "id": "SSH-SIG-001",
+    "severity": "low",
+    "category": "signature",
+    "title": "SSH keys use signatures that quantum computers can forge",
+    "evidence": {
+     "source": "key files",
+     "value": "1 quantum-vulnerable keys",
+     "count": 1
+    },
+    "why": "RSA, ECDSA and Ed25519 signatures can be forged by a large quantum computer. OpenSSH has no post-quantum host or user keys yet, so there is nothing to change today; this counts once per host.",
+    "fix": "No action yet. Keep the inventory and rotate these keys when OpenSSH ships post-quantum signatures.",
+    "confidence": "exact",
+    "references": [
+     "https://www.openssh.org/pq.html"
+    ]
+   },
+   {
+    "id": "SSH-INV-001",
+    "severity": "info",
+    "category": "inventory",
+    "title": "SSH key inventory",
+    "evidence": {
+     "source": "key files",
+     "value": "1 SSH keys inventoried",
+     "count": 1
+    },
+    "why": "Every SSH key found, with its type, size, path and fingerprint. This feeds the CBOM.",
+    "fix": "Nothing to fix. Use the inventory to plan key rotation.",
+    "confidence": "exact",
+    "references": []
+   }
+  ]
+ },
+ {
+  "schema": "1",
+  "tool": {
+   "name": "qdaycheck",
+   "version": "0.1.0.dev0"
+  },
+  "host": {
+   "platform": "macos",
+   "os": "macOS 15.5",
+   "os_id": "macos",
+   "os_version": "15.5",
+   "hostname": "design-mac",
+   "scanned_at": "2026-12-03T08:30:00Z",
+   "mode": "live",
+   "image": null,
+   "ran_as_root": true,
+   "versions": {
+    "openssh": "9.9p2",
+    "openssh_server": "9.9p2",
+    "openssl": "3.3.6",
+    "openssl_flavor": "libressl"
+   }
+  },
+  "score": {
+   "value": 97,
+   "band": "Ready",
+   "counts": {
+    "high": 0,
+    "medium": 0,
+    "low": 1,
+    "info": 1
+   }
+  },
+  "signature_exposure": 2,
+  "inventory": [
+   {
+    "kind": "library",
+    "name": "openssh-client",
+    "version": "9.9p2",
+    "source": "binary:/usr/bin/ssh"
+   },
+   {
+    "kind": "library",
+    "name": "openssh-server",
+    "version": "9.9p2",
+    "source": "binary:/usr/sbin/sshd"
+   },
+   {
+    "kind": "library",
+    "name": "libressl",
+    "version": "3.3.6",
+    "source": "/usr/lib/libcrypto.46.dylib"
+   },
+   {
+    "kind": "ssh_kex",
+    "role": "server",
+    "algorithms": [
+     "sntrup761x25519-sha512",
+     "sntrup761x25519-sha512@openssh.com",
+     "mlkem768x25519-sha256",
+     "curve25519-sha256",
+     "curve25519-sha256@libssh.org",
+     "ecdh-sha2-nistp256",
+     "ecdh-sha2-nistp384",
+     "ecdh-sha2-nistp521",
+     "diffie-hellman-group-exchange-sha256",
+     "diffie-hellman-group16-sha512",
+     "diffie-hellman-group18-sha512",
+     "diffie-hellman-group14-sha256"
+    ],
+    "source": "sshd_config",
+    "confidence": "config-derived"
+   },
+   {
+    "kind": "ssh_kex",
+    "role": "client",
+    "algorithms": [
+     "sntrup761x25519-sha512",
+     "sntrup761x25519-sha512@openssh.com",
+     "mlkem768x25519-sha256",
+     "curve25519-sha256",
+     "curve25519-sha256@libssh.org",
+     "ecdh-sha2-nistp256",
+     "ecdh-sha2-nistp384",
+     "ecdh-sha2-nistp521",
+     "diffie-hellman-group-exchange-sha256",
+     "diffie-hellman-group16-sha512",
+     "diffie-hellman-group18-sha512",
+     "diffie-hellman-group14-sha256"
+    ],
+    "source": "ssh_config",
+    "confidence": "config-derived"
+   },
+   {
+    "kind": "ssh_host_key",
+    "path": "/etc/ssh/ssh_host_ecdsa_key.pub",
+    "line": 1,
+    "algorithm": "ecdsa",
+    "key_type": "ecdsa-sha2-nistp384",
+    "bits": 384,
+    "fingerprint": "SHA256:q8tFnibr4CeqnU1pAJVlrhYxz2lcyW4ervm2zjeEERs",
+    "quantum_vulnerable": true,
+    "is_cert": false
+   },
+   {
+    "kind": "ssh_host_key",
+    "path": "/etc/ssh/ssh_host_ed25519_key.pub",
+    "line": 1,
+    "algorithm": "ed25519",
+    "key_type": "ssh-ed25519",
+    "bits": 256,
+    "fingerprint": "SHA256:Zicg2N+UAPBqRbrzuzlrOXL3l35nZDbCaRaF+S4PTis",
+    "quantum_vulnerable": true,
+    "is_cert": false
+   },
+   {
+    "kind": "ssh_user_key",
+    "path": "/Users/alice/.ssh/id_ed25519.pub",
+    "line": 1,
+    "algorithm": "ed25519",
+    "key_type": "ssh-ed25519",
+    "bits": 256,
+    "fingerprint": "SHA256:Zicg2N+UAPBqRbrzuzlrOXL3l35nZDbCaRaF+S4PTis",
+    "quantum_vulnerable": true,
+    "is_cert": false
+   }
+  ],
+  "findings": [
+   {
+    "id": "SSH-SIG-001",
+    "severity": "low",
+    "category": "signature",
+    "title": "SSH keys use signatures that quantum computers can forge",
+    "evidence": {
+     "source": "key files",
+     "value": "2 quantum-vulnerable keys",
+     "count": 2
+    },
+    "why": "RSA, ECDSA and Ed25519 signatures can be forged by a large quantum computer. OpenSSH has no post-quantum host or user keys yet, so there is nothing to change today; this counts once per host.",
+    "fix": "No action yet. Keep the inventory and rotate these keys when OpenSSH ships post-quantum signatures.",
+    "confidence": "exact",
+    "references": [
+     "https://www.openssh.org/pq.html"
+    ]
+   },
+   {
+    "id": "SSH-INV-001",
+    "severity": "info",
+    "category": "inventory",
+    "title": "SSH key inventory",
+    "evidence": {
+     "source": "key files",
+     "value": "3 SSH keys inventoried",
+     "count": 3
+    },
+    "why": "Every SSH key found, with its type, size, path and fingerprint. This feeds the CBOM.",
+    "fix": "Nothing to fix. Use the inventory to plan key rotation.",
+    "confidence": "exact",
+    "references": []
+   }
+  ]
+ },
+ {
+  "schema": "1",
+  "tool": {
+   "name": "qdaycheck",
+   "version": "0.1.0.dev0"
+  },
+  "host": {
+   "platform": "linux",
+   "os": "Ubuntu 24.04.1 LTS",
+   "os_id": "ubuntu",
+   "os_version": "24.04",
+   "hostname": "web-02",
+   "scanned_at": "2026-11-18T10:00:00Z",
+   "mode": "live",
+   "image": null,
+   "ran_as_root": true,
+   "versions": {
+    "openssh": "9.6p1",
+    "openssh_server": "9.6p1",
+    "openssl": "3.0.13",
+    "openssl_flavor": "openssl"
+   }
+  },
+  "score": {
+   "value": 47,
+   "band": "Exposed",
+   "counts": {
+    "high": 1,
+    "medium": 2,
+    "low": 1,
+    "info": 1
+   }
+  },
+  "signature_exposure": 2,
+  "inventory": [
+   {
+    "kind": "library",
+    "name": "openssh-client",
+    "version": "9.6p1",
+    "source": "dpkg:openssh-client"
+   },
+   {
+    "kind": "library",
+    "name": "openssh-server",
+    "version": "9.6p1",
+    "source": "dpkg:openssh-server"
+   },
+   {
+    "kind": "library",
+    "name": "openssl",
+    "version": "3.0.13",
+    "source": "dpkg:openssl"
+   },
+   {
+    "kind": "ssh_kex",
+    "role": "server",
+    "algorithms": [
+     "curve25519-sha256",
+     "curve25519-sha256@libssh.org",
+     "diffie-hellman-group16-sha512"
+    ],
+    "source": "sshd_config",
+    "confidence": "config-derived"
+   },
+   {
+    "kind": "ssh_kex",
+    "role": "client",
+    "algorithms": [
+     "sntrup761x25519-sha512@openssh.com",
+     "curve25519-sha256",
+     "curve25519-sha256@libssh.org",
+     "ecdh-sha2-nistp256",
+     "ecdh-sha2-nistp384",
+     "ecdh-sha2-nistp521",
+     "diffie-hellman-group-exchange-sha256",
+     "diffie-hellman-group16-sha512",
+     "diffie-hellman-group18-sha512",
+     "diffie-hellman-group14-sha256"
+    ],
+    "source": "ssh_config",
+    "confidence": "config-derived"
+   },
+   {
+    "kind": "ssh_host_key",
+    "path": "/etc/ssh/ssh_host_ecdsa_key.pub",
+    "line": 1,
+    "algorithm": "ecdsa",
+    "key_type": "ecdsa-sha2-nistp384",
+    "bits": 384,
+    "fingerprint": "SHA256:q8tFnibr4CeqnU1pAJVlrhYxz2lcyW4ervm2zjeEERs",
+    "quantum_vulnerable": true,
+    "is_cert": false
+   },
+   {
+    "kind": "ssh_host_key",
+    "path": "/etc/ssh/ssh_host_ed25519_key.pub",
+    "line": 1,
+    "algorithm": "ed25519",
+    "key_type": "ssh-ed25519",
+    "bits": 256,
+    "fingerprint": "SHA256:Zicg2N+UAPBqRbrzuzlrOXL3l35nZDbCaRaF+S4PTis",
+    "quantum_vulnerable": true,
+    "is_cert": false
+   },
+   {
+    "kind": "ssh_user_key",
+    "path": "/home/alice/.ssh/id_ed25519.pub",
+    "line": 1,
+    "algorithm": "ed25519",
+    "key_type": "ssh-ed25519",
+    "bits": 256,
+    "fingerprint": "SHA256:Zicg2N+UAPBqRbrzuzlrOXL3l35nZDbCaRaF+S4PTis",
+    "quantum_vulnerable": true,
+    "is_cert": false
+   }
+  ],
+  "findings": [
+   {
+    "id": "SSH-KEX-001",
+    "severity": "high",
+    "category": "key-exchange",
+    "title": "sshd offers no hybrid post-quantum key exchange",
+    "evidence": {
+     "source": "sshd_config (/etc/ssh/sshd_config, /etc/ssh/sshd_config.d/10-hardening.conf)",
+     "value": "kexalgorithms curve25519-sha256,curve25519-sha256@libssh.org,diffie-hellman-group16-sha512"
+    },
+    "why": "This OpenSSH version supports hybrid post-quantum key exchange, but the server configuration removes it, so every session uses classical key exchange that can be recorded now and decrypted later.",
+    "fix": "Put mlkem768x25519-sha256 (or sntrup761x25519-sha512 on OpenSSH 9.0 to 9.8) at the front of KexAlgorithms in sshd_config, or remove the KexAlgorithms override to use the defaults, then reload sshd.",
+    "confidence": "config-derived",
+    "references": [
+     "https://www.openssh.org/pq.html"
+    ]
+   },
+   {
+    "id": "SSH-SIG-002",
+    "severity": "medium",
+    "category": "signature",
+    "title": "DSA key, or RSA key under 3072 bits",
+    "evidence": {
+     "source": "key files",
+     "value": "/home/alice/.ssh/authorized_keys:2 dsa-1024; /home/alice/.ssh/authorized_keys:3 rsa-2048",
+     "count": 2
+    },
+    "why": "These keys are already below today's classical strength floor (112-bit security), before quantum computers enter the picture.",
+    "fix": "Replace them with Ed25519 keys now (ssh-keygen -t ed25519) and remove the old ones.",
+    "confidence": "exact",
+    "references": [
+     "https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final"
+    ]
+   },
+   {
+    "id": "SSH-VER-002",
+    "severity": "medium",
+    "category": "key-exchange",
+    "title": "OpenSSH offers sntrup761 but not the NIST-standard ML-KEM",
+    "evidence": {
+     "source": "dpkg:openssh-server, dpkg:openssh-client",
+     "value": "server OpenSSH 9.6p1, client OpenSSH 9.6p1"
+    },
+    "why": "OpenSSH 9.0 to 9.8 protects sessions with sntrup761, but ML-KEM is the NIST standard (FIPS 203) that CNSA 2.0 and auditors will expect.",
+    "fix": "Upgrade OpenSSH to 9.9 or later (10.0 or later makes ML-KEM the default).",
+    "confidence": "exact",
+    "references": [
+     "https://www.openssh.org/pq.html",
+     "https://www.openssh.org/txt/release-9.9"
+    ]
+   },
+   {
+    "id": "SSH-SIG-001",
+    "severity": "low",
+    "category": "signature",
+    "title": "SSH keys use signatures that quantum computers can forge",
+    "evidence": {
+     "source": "key files",
+     "value": "2 quantum-vulnerable keys",
+     "count": 2
+    },
+    "why": "RSA, ECDSA and Ed25519 signatures can be forged by a large quantum computer. OpenSSH has no post-quantum host or user keys yet, so there is nothing to change today; this counts once per host.",
+    "fix": "No action yet. Keep the inventory and rotate these keys when OpenSSH ships post-quantum signatures.",
+    "confidence": "exact",
+    "references": [
+     "https://www.openssh.org/pq.html"
+    ]
+   },
+   {
+    "id": "SSH-INV-001",
+    "severity": "info",
+    "category": "inventory",
+    "title": "SSH key inventory",
+    "evidence": {
+     "source": "key files",
+     "value": "3 SSH keys inventoried",
+     "count": 3
+    },
+    "why": "Every SSH key found, with its type, size, path and fingerprint. This feeds the CBOM.",
+    "fix": "Nothing to fix. Use the inventory to plan key rotation.",
+    "confidence": "exact",
+    "references": []
+   }
+  ]
+ }
+]

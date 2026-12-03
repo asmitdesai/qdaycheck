@@ -1,0 +1,10 @@
+id: SSH-SIG-002
+title: DSA key, or RSA key under 3072 bits
+severity: medium
+category: signature
+why: >-
+  These keys are already below today's classical strength floor (112-bit
+  security), before quantum computers enter the picture.
+fix: Replace them with Ed25519 keys now (ssh-keygen -t ed25519) and remove the old ones.
+references:
+  - https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final

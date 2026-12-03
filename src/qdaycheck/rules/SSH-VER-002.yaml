@@ -1,0 +1,11 @@
+id: SSH-VER-002
+title: OpenSSH offers sntrup761 but not the NIST-standard ML-KEM
+severity: medium
+category: key-exchange
+why: >-
+  OpenSSH 9.0 to 9.8 protects sessions with sntrup761, but ML-KEM is the NIST
+  standard (FIPS 203) that CNSA 2.0 and auditors will expect.
+fix: Upgrade OpenSSH to 9.9 or later (10.0 or later makes ML-KEM the default).
+references:
+  - https://www.openssh.org/pq.html
+  - https://www.openssh.org/txt/release-9.9

@@ -1,0 +1,14 @@
+id: SSH-KEX-001
+title: sshd offers no hybrid post-quantum key exchange
+severity: high
+category: key-exchange
+why: >-
+  This OpenSSH version supports hybrid post-quantum key exchange, but the
+  server configuration removes it, so every session uses classical key
+  exchange that can be recorded now and decrypted later.
+fix: >-
+  Put mlkem768x25519-sha256 (or sntrup761x25519-sha512 on OpenSSH 9.0 to 9.8)
+  at the front of KexAlgorithms in sshd_config, or remove the KexAlgorithms
+  override to use the defaults, then reload sshd.
+references:
+  - https://www.openssh.org/pq.html

@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+src/qdaycheck/web_dist/*
+!src/qdaycheck/web_dist/.gitkeep
+web/node_modules/
+web/dist/
+scans/
+*.cbom.json
+*.tsbuildinfo
