@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from qdaycheck import sshconfig
 from qdaycheck.host import FakeHost
 
