@@ -342,6 +342,13 @@ def _certs(f: dict) -> list[dict]:
     return (f.get("certs") or {}).get("certificates") or []
 
 
+def _cert_label(c: dict) -> str:
+    import re as _re
+
+    cn = _re.search(r"CN=([^,]+)", c.get("subject") or "")
+    return f"{c['path']} ({cn.group(1)})" if cn else c["path"]
+
+
 @check("CERT-WEAK-001")
 def cert_weak_001(f: dict) -> list[dict]:
     weak = [
@@ -378,7 +385,8 @@ def cert_exp_001(f: dict) -> list[dict]:
         _hit(
             {
                 "source": "certificates",
-                "value": "; ".join(f"{c['path']}: valid until {c['not_after'][:10]}" for c in late),
+                "value": "; ".join(f"{_cert_label(c)}: valid until {c['not_after'][:10]}"
+                                     for c in late),
                 "count": len(late),
             }
         )

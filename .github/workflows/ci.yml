@@ -24,9 +24,19 @@ jobs:
       - run: uv sync
       - run: uv run ruff check src tests
       - run: uv run pytest -q
-      # Smoke test against the runner itself: must not crash, any score is fine.
-      - run: uv run qdaycheck scan -v --no-color -o runner.json
-      - run: uv run qdaycheck cbom runner.json -o runner.cbom.json
+      # Real-host smoke test on the runner itself: must not crash, any score is fine.
+      # Root gives exact sshd settings; the reports are kept as artifacts.
+      - run: uv run qdaycheck scan -v --no-color -o runner-user.json
+      - run: sudo "$(uv run which qdaycheck)" scan -v --no-color --probe-tls -o runner-root.json
+      - run: uv run qdaycheck cbom runner-root.json -o runner.cbom.json
+      - name: SSH key exchange settings on the runner (for comparing with the scan)
+        run: sudo grep -rhi "^[[:space:]]*kexalgorithms" /etc/ssh/ || echo "no KexAlgorithms set"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scan-${{ matrix.os }}-py${{ matrix.python }}
+          path: |
+            runner-*.json
+            runner.cbom.json
 
   dashboard:
     runs-on: ubuntu-latest

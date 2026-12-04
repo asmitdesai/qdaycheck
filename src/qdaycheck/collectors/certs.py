@@ -5,6 +5,7 @@ private keys are never opened."""
 from __future__ import annotations
 
 import re
+import warnings
 from datetime import datetime, timezone
 
 from ..host import Host
@@ -93,7 +94,12 @@ def load_pems(data: bytes) -> list:
     for m in PEM_RE.finditer(data):
         block = m.group(0).replace(b"TRUSTED CERTIFICATE", b"CERTIFICATE")
         try:
-            certs.append(x509.load_pem_x509_certificate(block))
+            with warnings.catch_warnings():
+                # some shipped roots have non-positive serials; still worth counting
+                warnings.simplefilter("ignore")
+                c = x509.load_pem_x509_certificate(block)
+                _ = c.serial_number, c.extensions  # force lazy parsing under the filter
+            certs.append(c)
         except ValueError:
             continue
     return certs
