@@ -43,7 +43,7 @@ def _version(host: Host, role: str) -> tuple[bool, str | None, str | None]:
 
 def _server_config(host: Host, version: str | None) -> dict:
     res = host.run(["sshd", "-T"]) if host.live else None
-    if res and res.returncode == 0 and "kexalgorithms" in res.stdout:
+    if res and res.returncode == 0 and "kexalgorithms" in res.stdout.lower():
         dump = sshconfig.parse_dump(res.stdout)
         return {
             "source": "sshd -T",
@@ -72,7 +72,7 @@ def _server_config(host: Host, version: str | None) -> dict:
 
 def _client_config(host: Host, version: str | None) -> dict:
     res = host.run(["ssh", "-G", PROBE_HOST]) if host.live else None
-    if res and res.returncode == 0 and "kexalgorithms" in res.stdout:
+    if res and res.returncode == 0 and "kexalgorithms" in res.stdout.lower():
         dump = sshconfig.parse_dump(res.stdout)
         return {
             "source": f"ssh -G {PROBE_HOST}",

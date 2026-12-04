@@ -108,3 +108,16 @@ def test_every_rule_has_a_check_and_text():
         assert rid in engine.CHECKS
         assert rule["severity"] in engine.SEVERITY_ORDER
         assert rule["why"] and rule["fix"] and rule["title"]
+
+
+def test_mixed_case_sshd_dump_is_read_live():
+    # macOS 26's sshd -T prints keywords in mixed case ("Port 22").
+    host = _live(
+        "OpenSSH_10.5p1, LibreSSL 3.3.6",
+        "Port 22\nKexAlgorithms ecdh-sha2-nistp256,mlkem768x25519-sha256\n",
+        "kexalgorithms mlkem768x25519-sha256\n",
+    )
+    report = scanner.scan(host)
+    cfg = report["facts"]["ssh"]["server_config"]
+    assert cfg["source"] == "sshd -T" and cfg["kex"][0] == "ecdh-sha2-nistp256"
+    assert "SSH-KEX-002" in ids(report)
