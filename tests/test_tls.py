@@ -145,11 +145,15 @@ def tls_server(tmp_path):
 
 def test_probe_against_local_server(tls_server):
     r = tlsprobe.probe("127.0.0.1", tls_server)
-    assert r.tls and r.version == "1.3"
-    # Python's own OpenSSL decides what the server accepts.
-    assert r.pq_supported is (
-        ssl.OPENSSL_VERSION_INFO >= (3, 5) and "OpenSSL" in ssl.OPENSSL_VERSION
-    )
+    assert r.tls
+    # The server is this Python's own ssl module, so what it accepts depends on
+    # the library it links (macOS system Python uses LibreSSL without TLS 1.3).
+    if r.version == "1.2":
+        assert r.pq_supported is None
+        return
+    assert r.version == "1.3"
+    expect_pq = ssl.OPENSSL_VERSION_INFO >= (3, 5) and ssl.OPENSSL_VERSION.startswith("OpenSSL")
+    assert r.pq_supported is expect_pq
 
 
 def test_probe_non_tls_port():
@@ -177,5 +181,5 @@ def test_probe_cli_runs(tls_server):
         text=True,
         timeout=30,
     )
-    assert out.returncode == 0 and "TLS 1.3" in out.stdout
+    assert out.returncode == 0 and "TLS 1." in out.stdout
     time.sleep(0)
