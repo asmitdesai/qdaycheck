@@ -378,15 +378,20 @@ def cert_weak_001(f: dict) -> list[dict]:
 @check("CERT-EXP-001")
 def cert_exp_001(f: dict) -> list[dict]:
     cutoff = facts.versions()["cert_vulnerable_after"]
-    late = [c for c in _certs(f) if c.get("quantum_vulnerable") and c["not_after"][:10] > cutoff]
+    late = [
+        c
+        for c in _certs(f)
+        if c.get("quantum_vulnerable") and not c.get("os_managed") and c["not_after"][:10] > cutoff
+    ]
     if not late:
         return []
     return [
         _hit(
             {
                 "source": "certificates",
-                "value": "; ".join(f"{_cert_label(c)}: valid until {c['not_after'][:10]}"
-                                     for c in late),
+                "value": "; ".join(
+                    f"{_cert_label(c)}: valid until {c['not_after'][:10]}" for c in late
+                ),
                 "count": len(late),
             }
         )

@@ -121,3 +121,25 @@ def test_mixed_case_sshd_dump_is_read_live():
     cfg = report["facts"]["ssh"]["server_config"]
     assert cfg["source"] == "sshd -T" and cfg["kex"][0] == "ecdh-sha2-nistp256"
     assert "SSH-KEX-002" in ids(report)
+
+
+def test_apple_managed_keychain_certs_do_not_cost_points():
+    f = {
+        "certs": {
+            "certificates": [
+                {
+                    "path": "keychain:System",
+                    "subject": "CN=com.apple.systemdefault",
+                    "key_algorithm": "rsa",
+                    "key_bits": 2048,
+                    "signature_hash": "sha256",
+                    "not_after": "2046-11-04T00:00:00Z",
+                    "quantum_vulnerable": True,
+                    "os_managed": True,
+                    "fingerprint": "SHA256:aa",
+                }
+            ]
+        }
+    }
+    assert engine.CHECKS["CERT-EXP-001"](f) == []
+    assert engine.CHECKS["CERT-SIG-001"](f)  # still counted as a signature to rotate later

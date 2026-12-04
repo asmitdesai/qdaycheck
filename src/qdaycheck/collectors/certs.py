@@ -281,6 +281,9 @@ def keychain(host: Host, platform: str) -> tuple[list[dict], dict | None]:
             d = describe(c, label, label)
             if d["fingerprint"] in seen or d["is_ca"]:
                 continue
+            # macOS creates these self-signed identities itself (com.apple.systemdefault,
+            # com.apple.kerberos.kdc); the user can't reissue them.
+            d["os_managed"] = bool(re.search(r"CN=com\.apple\.", d["subject"]))
             seen.add(d["fingerprint"])
             items.append(d)
     return items, trust
