@@ -66,10 +66,10 @@ def test_cli_scan_json_and_cbom(fixture_root, tmp_path, capsys):
     assert rc == 1  # score 57 is under 60
     report = json.loads(out.read_text())
     assert report["schema"] == "1" and report["host"]["os_id"] == "debian"
-    assert "Score 57/100 Exposed" in capsys.readouterr().out
+    assert "Score 47/100 Exposed" in capsys.readouterr().out
     cbom_path = tmp_path / "scan.cbom.json"
     assert main(["cbom", str(out), "-o", str(cbom_path)]) == 0
-    assert json.loads(cbom_path.read_text())["metadata"]["properties"][0]["value"] == "57"
+    assert json.loads(cbom_path.read_text())["metadata"]["properties"][0]["value"] == "47"
 
 
 def test_cbom_validates_against_cyclonedx_1_6(fixture_root):

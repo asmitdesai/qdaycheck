@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from . import SCHEMA_VERSION, __version__, engine
-from .collectors import openssl, ssh, system
+from . import SCHEMA_VERSION, __version__, engine, tlsprobe
+from .collectors import certs, openssl, ssh, system
 from .host import Host
 
 KEY_KIND = {
@@ -15,8 +15,25 @@ KEY_KIND = {
 }
 
 
-def collect(host: Host) -> dict:
-    return {"ssh": ssh.collect(host), "openssl": openssl.collect(host)}
+def collect(host: Host, sysinfo: dict | None = None, probe_tls: bool = False) -> dict:
+    sysinfo = sysinfo or system.collect(host)
+    out = {
+        "platform": sysinfo.get("platform"),
+        "os_version": sysinfo.get("os_version"),
+        "ssh": ssh.collect(host),
+        "openssl": openssl.collect(host),
+        "certs": certs.collect(host, sysinfo.get("platform") or ""),
+        "tls_probe": None,
+    }
+    if probe_tls and host.live:
+        out["tls_probe"] = [
+            r.to_dict()
+            for r in (
+                tlsprobe.probe(ip, port, timeout=2.0) for ip, port in tlsprobe.local_listeners(host)
+            )
+            if r.tls
+        ]
+    return out
 
 
 def build_inventory(collected: dict) -> list[dict]:
@@ -55,6 +72,23 @@ def build_inventory(collected: dict) -> list[dict]:
                     "confidence": cfg["confidence"],
                 }
             )
+    tls = o.get("tls") or {}
+    if tls.get("groups"):
+        inv.append(
+            {
+                "kind": "tls_groups",
+                "groups": tls["groups"],
+                "source": tls.get("config") or "built-in default",
+                "confidence": "config-derived" if tls.get("groups_set_in_config") else "default",
+            }
+        )
+    for p in collected.get("tls_probe") or []:
+        inv.append({"kind": "tls_service", **p})
+    c = collected.get("certs") or {}
+    for cert in c.get("certificates") or []:
+        inv.append({"kind": "certificate", **cert})
+    if c.get("trust_store"):
+        inv.append({"kind": "trust_store", **c["trust_store"]})
     for k in s.get("keys") or []:
         inv.append(
             {
@@ -72,9 +106,11 @@ def build_inventory(collected: dict) -> list[dict]:
     return inv
 
 
-def scan(host: Host, name_hint: str | None = None, image: dict | None = None) -> dict:
+def scan(
+    host: Host, name_hint: str | None = None, image: dict | None = None, probe_tls: bool = False
+) -> dict:
     sysinfo = system.collect(host, name_hint)
-    collected = collect(host)
+    collected = collect(host, sysinfo, probe_tls)
     findings = engine.evaluate(collected)
     s = collected["ssh"]
     return {

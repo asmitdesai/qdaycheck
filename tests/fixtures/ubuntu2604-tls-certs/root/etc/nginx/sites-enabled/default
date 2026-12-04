@@ -1,0 +1,5 @@
+server {
+  listen 443 ssl;
+  ssl_certificate /etc/letsencrypt/live/www.example.test/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/www.example.test/privkey.pem;
+}

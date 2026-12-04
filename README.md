@@ -4,7 +4,7 @@
 
 ![Fleet overview](docs/screenshots/overview.png)
 
-> Status: early development (v0.1 in progress). Release 0.1 covers SSH. TLS, certificates on disk and the macOS keychain come in 0.2.
+> Status: early development. 0.1 covers SSH; 0.2 adds TLS (OpenSSL config, a handshake probe), certificates on disk, the trust store and the macOS keychain.
 
 ## Why
 
@@ -34,6 +34,9 @@ qdaycheck scan                          # summary for this machine
 sudo qdaycheck scan -o web01.json       # as root: exact sshd settings via `sshd -T`
 qdaycheck scan --root /mnt/rootfs       # an unpacked filesystem, nothing is executed
 qdaycheck scan --image debian@sha256:…  # a container image (needs podman or docker)
+qdaycheck scan --probe-tls              # also handshake with every local TLS service
+qdaycheck scan --redact -o share.json   # drop host name, key comments, certificate names
+qdaycheck probe example.com:443 mail.example.com:993   # does a server accept ML-KEM?
 qdaycheck cbom web01.json -o web01.cbom.json
 qdaycheck serve scans/                  # dashboard on http://127.0.0.1:8765
 ```
@@ -65,6 +68,25 @@ Without root, `sshd -T` usually can't run, so qdaycheck parses `sshd_config` and
 | SSH-KEX-004 | `WarnWeakCrypto` silences OpenSSH 10.1's non-PQ warning | Low |
 | SSH-SIG-001 | Keys use signatures a quantum computer can forge (once per host) | Low |
 | SSH-INV-001 | Inventory of every SSH key: type, size, path, fingerprint | Info |
+
+### TLS and certificates (release 0.2)
+
+| ID | Finding | Severity |
+| --- | --- | --- |
+| TLS-CONF-001 | OpenSSL 3.5+ but `openssl.cnf` (or a crypto-policy) drops every post-quantum group | High |
+| TLS-SVC-001 | A local TLS 1.3 service refuses ML-KEM (needs `--probe-tls`) | High |
+| TLS-LIB-001 | System OpenSSL is older than 3.5, so no ML-KEM in TLS | Medium |
+| TLS-CONF-002 | A classical group is listed before the post-quantum one | Medium |
+| TLS-OS-001 | macOS older than 26: Apple's TLS stack has no ML-KEM | Medium |
+| TLS-SVC-002 | A local TLS service only speaks TLS 1.2 (needs `--probe-tls`) | Medium |
+| CERT-WEAK-001 | Certificate with RSA under 2048 bits, DSA, or a SHA-1/MD5 signature | Medium |
+| CERT-EXP-001 | Certificate with a quantum-vulnerable key valid past 2030 | Medium |
+| CERT-SIG-001 | Certificates use quantum-forgeable signatures (once per host) | Low |
+| TRUST-INV-001 | System trust store by key type (Linux bundle or macOS SystemRootCertificates) | Info |
+
+TLS-LIB-001 is Medium rather than High because browsers, Go, Java and many daemons bring their own TLS library; `--probe-tls` measures what each local service really does.
+
+**How the probe works.** `qdaycheck probe` and `--probe-tls` send a TLS 1.3 ClientHello that offers only ML-KEM hybrid groups and no key share. A server that supports one must answer with a HelloRetryRequest naming it; one that doesn't sends an alert. A second ClientHello with classical groups tells TLS apart from other protocols and records the version and the server's classical pick. No handshake is completed, and the probe needs no post-quantum support in the local OpenSSL, so it runs the same on any machine. Certificates are read from common service locations (nginx, Apache, Postfix, Dovecot, HAProxy, Let's Encrypt, Kubernetes PKI) and from paths named in their configs; private keys are never opened. On macOS, live scans also read the System and login keychains with `security`.
 
 Rule text lives in [`src/qdaycheck/rules/`](src/qdaycheck/rules), and the version facts the rules rely on live in [`data/versions.yaml`](src/qdaycheck/data/versions.yaml), so a new OpenSSH release is a data change, not a code change.
 
@@ -101,7 +123,6 @@ uv run python scripts/make_demo.py   # regenerates the demo fleet from the test 
 
 ## Roadmap
 
-- **0.2:** OpenSSL/LibreSSL TLS group config, certificates on disk, localhost TLS handshake, macOS keychain.
 - **0.3:** fleet polish, scan-to-scan diff, Homebrew formula and single-file build.
 - **Later:** GPG, WireGuard and IPsec keys, CI mode, CBOM import from other scanners.
 

@@ -68,9 +68,11 @@ def render(report: dict, color: bool | None = None, verbose: bool = False) -> st
         lines.append("")
     ssh = (report.get("facts") or {}).get("ssh") or {}
     if not any(ssh.get(r, {}).get("present") for r in ("client", "server")):
-        lines.append("No OpenSSH client or server found, so there was nothing to check yet.")
-    elif not any(f["severity"] != "info" for f in report["findings"]):
         lines.append(
-            _c("No findings. This host is as quantum-ready as SSH allows today.", "Ready", color)
+            _c("No OpenSSH client or server found, so SSH checks were skipped.", "info", color)
+        )
+    if not any(f["severity"] != "info" for f in report["findings"]):
+        lines.append(
+            _c("No findings. This host is as quantum-ready as it can be today.", "Ready", color)
         )
     return "\n".join(lines)

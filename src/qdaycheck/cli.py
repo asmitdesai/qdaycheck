@@ -15,6 +15,9 @@ examples:
   qdaycheck scan --root /mnt/rootfs      scan an unpacked filesystem without running anything
   qdaycheck scan --image debian@sha256:… scan a container image (needs podman or docker)
   qdaycheck cbom web01.json -o web01.cbom.json
+  qdaycheck scan --probe-tls             also handshake with local TLS services
+  qdaycheck scan --redact -o share.json  drop host name, key comments, cert names
+  qdaycheck probe example.com:443        does this TLS server accept ML-KEM?
   qdaycheck serve scans/                 open the dashboard for every scan in scans/
 
 score: 100 - 30 per high - 10 per medium - 3 per low finding (floor 0).
@@ -49,7 +52,11 @@ def cmd_scan(args: argparse.Namespace) -> int:
     else:
         live = args.root in (None, "/") and not args.no_exec
         host = Host(root=args.root or "/", live=live)
-        report = scanner.scan(host, name_hint=args.name)
+        report = scanner.scan(host, name_hint=args.name, probe_tls=args.probe_tls)
+    if args.redact:
+        from .redact import redact
+
+        report = redact(report)
 
     if args.json:
         _write_json(report, args.output or "-")
@@ -65,6 +72,38 @@ def cmd_scan(args: argparse.Namespace) -> int:
             print(f"Saved {args.output}")
     if args.fail_under is not None and report["score"]["value"] < args.fail_under:
         return 1
+    return 0
+
+
+def cmd_probe(args: argparse.Namespace) -> int:
+    from .tlsprobe import probe
+
+    results = []
+    for target in args.targets:
+        host, _, port = target.rpartition(":")
+        if not host or not port.isdigit():
+            host, port = target, "443"
+        host = host.strip("[]")
+        results.append(probe(host, int(port), server_name=args.sni, timeout=args.timeout).to_dict())
+    if args.json:
+        _write_json(results, "-")  # type: ignore[arg-type]
+        return 0
+    for r in results:
+        where = f"{r['host']}:{r['port']}"
+        if not r["tls"]:
+            print(f"{where:<32} not TLS ({r['detail']})")
+        elif r["pq_supported"]:
+            print(
+                f"{where:<32} TLS {r['version']}  post-quantum: yes ({r['pq_group']})"
+                f"  classical pick: {r['classical_group']}"
+            )
+        elif r["pq_supported"] is False:
+            print(
+                f"{where:<32} TLS {r['version'] or '?'}  post-quantum: NO"
+                f"  classical pick: {r['classical_group']}"
+            )
+        else:
+            print(f"{where:<32} TLS {r['version'] or '?'}  post-quantum: impossible (no TLS 1.3)")
     return 0
 
 
@@ -112,6 +151,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="never run commands (ssh -V, sshd -T, ...); read files only",
     )
     s.add_argument(
+        "--probe-tls",
+        action="store_true",
+        help="handshake with TLS services listening on this machine to see if they accept ML-KEM",
+    )
+    s.add_argument(
+        "--redact",
+        action="store_true",
+        help="replace the host name and drop key comments, home folder names and certificate "
+        "names, for sharing scans",
+    )
+    s.add_argument(
         "--fail-under",
         type=int,
         metavar="SCORE",
@@ -122,6 +172,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     s.add_argument("--no-color", action="store_true", help="plain output (NO_COLOR also works)")
     s.set_defaults(func=cmd_scan)
+
+    pr = sub.add_parser(
+        "probe", help="check whether TLS servers accept post-quantum key exchange (host:port)"
+    )
+    pr.add_argument("targets", nargs="+", help="host:port (port defaults to 443)")
+    pr.add_argument("--sni", help="server name to send (default: the host name)")
+    pr.add_argument("--timeout", type=float, default=5.0)
+    pr.add_argument("--json", action="store_true", help="print JSON")
+    pr.set_defaults(func=cmd_probe)
 
     c = sub.add_parser("cbom", help="convert a scan report into a CycloneDX 1.6 CBOM")
     c.add_argument("scan", help="scan report JSON from `qdaycheck scan -o`")

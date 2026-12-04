@@ -116,6 +116,10 @@ export function HostView({ report, all }: { report: Report; all: Report[] }) {
   const findings = [...report.findings].sort((a, b) => sevRank(a.severity) - sevRank(b.severity));
   const keys = report.inventory.filter((i) => i.fingerprint);
   const kex = report.inventory.filter((i) => i.kind === "ssh_kex");
+  const tlsGroups = report.inventory.find((i) => i.kind === "tls_groups");
+  const services = report.inventory.filter((i) => i.kind === "tls_service");
+  const certs = report.inventory.filter((i) => i.kind === "certificate");
+  const trust = report.inventory.find((i) => i.kind === "trust_store");
 
   return (
     <div className="stack">
@@ -193,6 +197,96 @@ export function HostView({ report, all }: { report: Report; all: Report[] }) {
           </table>
         </Card>
       </div>
+
+      <div className="grid-2">
+        <Card title="TLS key exchange">
+          {tlsGroups ? (
+            <div className="kex">
+              <div className="kex-head">
+                <b>System default groups (OpenSSL)</b>
+                <span className="dim small">{tlsGroups.confidence === "default" ? "built-in default" : tlsGroups.source}</span>
+              </div>
+              <Chips items={tlsGroups.groups || []} />
+            </div>
+          ) : (
+            <p className="muted small">{h.platform === "macos" ? "macOS apps use Apple's TLS stack; see the findings above." : "No OpenSSL configuration found."}</p>
+          )}
+          <div className="kex">
+            <div className="kex-head">
+              <b>Local TLS services</b>
+              <span className="dim small">handshake probe</span>
+            </div>
+            {services.length === 0 ? (
+              <p className="muted small">Not probed. Run <span className="mono">qdaycheck scan --probe-tls</span> to test each listening service.</p>
+            ) : (
+              <table className="table small">
+                <tbody>
+                  {services.map((s) => (
+                    <tr key={`${s.host}:${s.port}`}>
+                      <td className="mono">:{s.port}</td>
+                      <td>TLS {s.version || "?"}</td>
+                      <td className={s.pq_supported ? "fg-Ready" : "fg-Exposed"}>
+                        {s.pq_supported ? `ML-KEM ✓ (${s.pq_group})` : s.version === "1.2" ? "No TLS 1.3" : "Refuses ML-KEM"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </Card>
+        <Card title={`Certificates (${certs.length})`}>
+          {certs.length === 0 && <p className="muted small">No service or keychain certificates found.</p>}
+          {certs.length > 0 && (
+            <table className="table small">
+              <thead>
+                <tr>
+                  <th>Certificate</th>
+                  <th>Key</th>
+                  <th className="hide-sm">Expires</th>
+                </tr>
+              </thead>
+              <tbody>
+                {certs.map((c) => (
+                  <tr key={c.fingerprint}>
+                    <td className="break">
+                      {(c.subject || "").replace(/^CN=/, "")}
+                      <div className="dim mono">{c.path}</div>
+                    </td>
+                    <td className={c.key_algorithm === "rsa" && (c.key_bits || 0) < 2048 ? "fg-Exposed" : ""}>
+                      {c.key_algorithm}-{c.curve || c.key_bits}
+                    </td>
+                    <td className={`hide-sm ${(c.not_after || "") > "2030-12-31" ? "fg-Partial" : ""}`}>{(c.not_after || "").slice(0, 10)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {trust && (
+            <div className="trust">
+              <div className="kex-head">
+                <b>Trust store: {trust.count} roots</b>
+                <span className="dim small mono">{trust.source}</span>
+              </div>
+              <Chips ranked={false} items={Object.entries(trust.by_key || {}).map(([k, n]) => `${n} × ${k}`)} />
+              <p className="dim small">{trust.quantum_vulnerable} of {trust.count} use quantum-vulnerable keys{trust.quantum_vulnerable === trust.count ? ", so none are post-quantum yet" : ""}.</p>
+            </div>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function Chips({ items, ranked = true }: { items: string[]; ranked?: boolean }) {
+  return (
+    <div className="chips">
+      {items.map((a, i) => (
+        <span key={a} className={`chip ${/mlkem|sntrup|kyber/i.test(a) ? "chip-pq" : ""}`} title={ranked && i === 0 ? "Preferred" : undefined}>
+          {ranked && i === 0 && "★ "}
+          {a}
+        </span>
+      ))}
     </div>
   );
 }

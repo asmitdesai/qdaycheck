@@ -145,6 +145,116 @@ def to_cbom(report: dict) -> dict:
                     ],
                 }
             )
+    pq_tls = facts.pq_tls_groups()
+    for item in report.get("inventory", []):
+        kind = item["kind"]
+        if kind == "tls_groups":
+            refs = []
+            for g in item["groups"]:
+                meta = next((m for n, m in pq_tls.items() if n.lower() == g.lower()), None)
+                if meta:
+                    refs.append(
+                        add(_algorithm_component(g, "kem", meta["nist_level"], meta["family"]))
+                    )
+                else:
+                    refs.append(add(_algorithm_component(g, CLASSICAL_KEX_PRIMITIVE, 0)))
+            add(
+                {
+                    "type": "cryptographic-asset",
+                    "bom-ref": _ref("protocol", "tls", "system-default"),
+                    "name": "TLS system default groups (OpenSSL)",
+                    "cryptoProperties": {
+                        "assetType": "protocol",
+                        "protocolProperties": {"type": "tls", "cryptoRefArray": refs},
+                    },
+                    "properties": [{"name": "qdaycheck:source", "value": item.get("source") or ""}],
+                }
+            )
+        elif kind == "tls_service":
+            refs = []
+            if item.get("pq_group"):
+                meta = next(m for n, m in pq_tls.items() if n == item["pq_group"])
+                refs.append(
+                    add(
+                        _algorithm_component(
+                            item["pq_group"], "kem", meta["nist_level"], meta["family"]
+                        )
+                    )
+                )
+            if item.get("classical_group"):
+                refs.append(
+                    add(_algorithm_component(item["classical_group"], CLASSICAL_KEX_PRIMITIVE, 0))
+                )
+            proto: dict = {"type": "tls", "cryptoRefArray": refs}
+            if item.get("version"):
+                proto["version"] = item["version"]
+            add(
+                {
+                    "type": "cryptographic-asset",
+                    "bom-ref": _ref("protocol", "tls", f"{item['host']}:{item['port']}"),
+                    "name": f"TLS service {item['host']}:{item['port']}",
+                    "cryptoProperties": {"assetType": "protocol", "protocolProperties": proto},
+                    "properties": [
+                        {
+                            "name": "qdaycheck:pq_supported",
+                            "value": str(item.get("pq_supported")).lower(),
+                        }
+                    ],
+                }
+            )
+        elif kind == "certificate":
+            algo = item["key_algorithm"]
+            if algo == "rsa":
+                key_name, param = f"RSA-{item.get('key_bits')}", f"RSA-{item.get('key_bits')}"
+            elif algo == "ecdsa":
+                key_name, param = f"ECDSA-{item.get('curve')}", item.get("curve")
+            else:
+                key_name, param = algo, None
+            classical = _rsa_classical_bits(item.get("key_bits")) if algo == "rsa" else None
+            key_ref = add(_algorithm_component(key_name, "signature", 0, param, classical))
+            sig_name = f"{item.get('signature_hash') or 'unknown'}With{key_name.split('-')[0]}"
+            sig_ref = add(_algorithm_component(sig_name, "signature", 0))
+            comp = {
+                "type": "cryptographic-asset",
+                "bom-ref": _ref("cert", item["fingerprint"]),
+                "name": item.get("subject") or item["path"],
+                "cryptoProperties": {
+                    "assetType": "certificate",
+                    "certificateProperties": {
+                        "subjectName": item.get("subject") or "",
+                        "issuerName": item.get("issuer") or "",
+                        "notValidBefore": item["not_before"],
+                        "notValidAfter": item["not_after"],
+                        "signatureAlgorithmRef": sig_ref,
+                        "subjectPublicKeyRef": key_ref,
+                        "certificateFormat": "X.509",
+                        "certificateExtension": "pem",
+                    },
+                },
+                "evidence": {"occurrences": [{"location": item["path"]}]},
+                "properties": [
+                    {
+                        "name": "qdaycheck:quantum_vulnerable",
+                        "value": str(item.get("quantum_vulnerable")).lower(),
+                    },
+                ],
+            }
+            add(comp)
+        elif kind == "trust_store":
+            trust_props = [
+                {"name": "qdaycheck:trust_store:source", "value": item["source"]},
+                {"name": "qdaycheck:trust_store:count", "value": str(item["count"])},
+                {
+                    "name": "qdaycheck:trust_store:quantum_vulnerable",
+                    "value": str(item["quantum_vulnerable"]),
+                },
+            ] + [
+                {"name": f"qdaycheck:trust_store:key:{k}", "value": str(n)}
+                for k, n in item["by_key"].items()
+            ]
+            components.setdefault(
+                "__trust_props", {"bom-ref": "__trust_props", "props": trust_props}
+            )
     # strip null fields CycloneDX validators reject
     for c in components.values():
         cp = c.get("cryptoProperties", {})
@@ -154,6 +264,7 @@ def to_cbom(report: dict) -> dict:
         if rcm and rcm.get("size") is None:
             del rcm["size"]
 
+    trust = components.pop("__trust_props", None)
     return {
         "bomFormat": "CycloneDX",
         "specVersion": "1.6",
@@ -174,7 +285,8 @@ def to_cbom(report: dict) -> dict:
             "properties": [
                 {"name": "qdaycheck:score", "value": str(report["score"]["value"])},
                 {"name": "qdaycheck:band", "value": report["score"]["band"]},
-            ],
+            ]
+            + (trust["props"] if trust else []),
         },
         "components": list(components.values()),
     }

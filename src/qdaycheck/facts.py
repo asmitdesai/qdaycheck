@@ -71,3 +71,19 @@ def pq_kex_names() -> dict:
 
 def is_pq_kex(name: str) -> bool:
     return name in pq_kex_names()
+
+
+def default_tls_groups(openssl_version: str | None) -> list[str]:
+    t = vtuple(openssl_version)
+    for entry in versions()["openssl_default_groups"]:
+        if t >= vtuple(entry["from"]):
+            return list(entry["groups"])
+    return []
+
+
+def pq_tls_groups() -> dict:
+    return versions()["pq_tls_groups"]
+
+
+def is_pq_tls_group(name: str) -> bool:
+    return name.lower() in {g.lower() for g in pq_tls_groups()}

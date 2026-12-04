@@ -21,9 +21,7 @@ def test_ubuntu_2404_stock_client_matches_built_in_defaults():
         }
     )
     report = scanner.scan(host)
-    assert sorted(f["id"] for f in report["findings"] if f["severity"] != "info") == [
-        "SSH-VER-002"
-    ]
+    assert sorted(f["id"] for f in report["findings"] if f["severity"] != "info") == ["SSH-VER-002"]
     live_kex = ssh_g.split()[1].split(",")
     # The config-only fallback must predict exactly what the real client reports.
     assert facts.default_kex("9.6p1") == live_kex

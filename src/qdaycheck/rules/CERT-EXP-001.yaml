@@ -1,0 +1,13 @@
+id: CERT-EXP-001
+title: Certificate with a quantum-vulnerable key stays valid past 2030
+severity: medium
+category: signature
+why: >-
+  NIST IR 8547 deprecates RSA and ECC signatures after 2030. A certificate
+  that is still valid after that date will need replacing early, and a
+  long-lived key gives an attacker more time.
+fix: >-
+  Reissue it with a validity that ends before 2031, and plan to move it to a
+  post-quantum or hybrid certificate once your CA offers one.
+references:
+  - https://csrc.nist.gov/pubs/ir/8547/ipd

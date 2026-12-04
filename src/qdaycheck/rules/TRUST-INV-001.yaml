@@ -1,0 +1,7 @@
+id: TRUST-INV-001
+title: System trust store inventory
+severity: info
+category: inventory
+why: Root certificates the system trusts, counted by key type. This feeds the CBOM.
+fix: Nothing to fix. Trust stores change with OS updates as CAs add post-quantum roots.
+references: []

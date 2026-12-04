@@ -13,10 +13,19 @@ def ids(report):
 @pytest.mark.parametrize(
     "name, expected, score",
     [
-        ("debian11-old-openssh", ["SSH-SIG-001", "SSH-SIG-002", "SSH-VER-001"], 57),
-        ("ubuntu2404-hardened-classical", ["SSH-KEX-001", "SSH-SIG-001", "SSH-VER-002"], 57),
-        ("macos15-default", ["SSH-SIG-001"], 97),
-        ("rhel-like-classical-first", ["SSH-KEX-002", "SSH-SIG-001"], 87),
+        ("debian11-old-openssh", ["SSH-SIG-001", "SSH-SIG-002", "SSH-VER-001", "TLS-LIB-001"], 47),
+        (
+            "ubuntu2404-hardened-classical",
+            ["SSH-KEX-001", "SSH-SIG-001", "SSH-VER-002", "TLS-LIB-001"],
+            47,
+        ),
+        ("macos15-default", ["SSH-SIG-001", "TLS-OS-001"], 87),
+        ("rhel-like-classical-first", ["SSH-KEX-002", "SSH-SIG-001", "TLS-CONF-001"], 57),
+        (
+            "ubuntu2604-tls-certs",
+            ["CERT-EXP-001", "CERT-SIG-001", "CERT-WEAK-001", "TLS-CONF-002"],
+            67,
+        ),
     ],
 )
 def test_fixture_findings(fixture_root, name, expected, score):
@@ -94,7 +103,7 @@ def test_score_floor_and_bands():
 
 def test_every_rule_has_a_check_and_text():
     rules = engine.load_rules()
-    assert len(rules) == 9
+    assert len(rules) == 19
     for rid, rule in rules.items():
         assert rid in engine.CHECKS
         assert rule["severity"] in engine.SEVERITY_ORDER

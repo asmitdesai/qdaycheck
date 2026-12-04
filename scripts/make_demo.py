@@ -20,6 +20,7 @@ HOSTS = [
     ("web-02", "ubuntu2404-hardened-classical", "2026-12-02T14:03:00Z"),
     ("db-01", "rhel-like-classical-first", "2026-12-02T14:05:00Z"),
     ("design-mac", "macos15-default", "2026-12-03T08:30:00Z"),
+    ("edge-01", "ubuntu2604-tls-certs", "2026-12-03T11:20:00Z"),
 ]
 
 

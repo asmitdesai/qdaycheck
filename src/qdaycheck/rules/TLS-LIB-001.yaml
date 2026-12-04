@@ -1,0 +1,16 @@
+id: TLS-LIB-001
+title: The system OpenSSL has no post-quantum TLS key exchange
+severity: medium
+category: key-exchange
+why: >-
+  OpenSSL before 3.5 can't negotiate ML-KEM, so TLS clients and servers that
+  use the system library (curl, Python, nginx, Postfix and many others) fall
+  back to classical key exchange that can be recorded now and decrypted later.
+  This is Medium rather than High because browsers, Go, Java and some services
+  ship their own TLS stack; the local handshake probe (--probe-tls) shows what
+  each service actually does.
+fix: >-
+  Move to an OS release that ships OpenSSL 3.5 or later, or build the
+  services that face untrusted networks against OpenSSL 3.5.
+references:
+  - https://openssl-library.org/news/openssl-3.5-notes

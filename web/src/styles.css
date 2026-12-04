@@ -221,3 +221,6 @@ a.chip:hover { text-decoration: none; border-color: var(--border); }
   .evidence { grid-template-columns: 1fr; gap: 2px; }
   .evidence dd { margin-bottom: 10px; }
 }
+.trust { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.trust p { margin-top: 8px; }
+.kex .table { margin-top: 4px; }

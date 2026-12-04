@@ -1,0 +1,11 @@
+id: TLS-CONF-002
+title: openssl.cnf lists a classical TLS group before the post-quantum one
+severity: medium
+category: key-exchange
+why: >-
+  A post-quantum group is allowed, but a classical one comes first, so
+  OpenSSL sends a classical key share by default and most servers accept it
+  without ever trying ML-KEM.
+fix: Move X25519MLKEM768 to the front of the Groups line in openssl.cnf.
+references:
+  - https://docs.openssl.org/3.5/man3/SSL_CONF_cmd/

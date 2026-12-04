@@ -28,6 +28,28 @@ export interface InventoryItem {
   algorithms?: string[];
   source?: string;
   confidence?: string;
+  // tls_groups
+  groups?: string[];
+  // tls_service
+  host?: string;
+  port?: number;
+  tls?: boolean;
+  pq_supported?: boolean | null;
+  pq_group?: string | null;
+  classical_group?: string | null;
+  detail?: string | null;
+  // certificate
+  subject?: string;
+  issuer?: string;
+  not_after?: string;
+  key_algorithm?: string;
+  key_bits?: number | null;
+  curve?: string | null;
+  signature_hash?: string | null;
+  // trust_store
+  count?: number;
+  by_key?: Record<string, number>;
+  valid_past_cutoff?: number;
 }
 
 export interface Report {

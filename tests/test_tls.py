@@ -1,0 +1,181 @@
+from __future__ import annotations
+
+import socket
+import ssl
+import subprocess
+import sys
+import threading
+import time
+
+import pytest
+
+from qdaycheck import scanner, tlsprobe
+from qdaycheck.collectors import openssl
+from qdaycheck.host import Host
+from qdaycheck.redact import redact
+
+
+def test_normalize_groups_handles_35_syntax():
+    g = openssl.normalize_groups("?*X25519MLKEM768 / ?*X25519:?secp256r1", "3.5.0")
+    assert g == ["X25519MLKEM768", "X25519", "secp256r1"]
+    assert openssl.normalize_groups("DEFAULT:-X25519MLKEM768", "3.5.0")[0] == "X25519"
+
+
+def test_openssl_cnf_include_chain(fixture_root):
+    host = Host(root=fixture_root("rhel-like-classical-first"), live=False)
+    tls = openssl.collect(host)["tls"]
+    assert tls["section"] == "crypto_policy"
+    assert tls["groups"][0] == "X25519"
+    assert "/etc/crypto-policies/back-ends/opensslcnf.config" in tls["files"]
+
+
+def test_trust_store_and_leaf_selection(fixture_root):
+    report = scanner.scan(Host(root=fixture_root("ubuntu2604-tls-certs"), live=False))
+    certs = [i for i in report["inventory"] if i["kind"] == "certificate"]
+    paths = sorted(c["path"] for c in certs)
+    # fullchain and cert.pem hold the same leaf (deduplicated); intermediate.pem is CA-only
+    assert len(certs) == 2 and "/etc/nginx/ssl/intermediate.pem" not in paths
+    ts = next(i for i in report["inventory"] if i["kind"] == "trust_store")
+    assert ts["count"] == 3 and ts["quantum_vulnerable"] == 3
+    assert report["signature_exposure"] == 2
+
+
+def test_redact_removes_identity(fixture_root):
+    report = scanner.scan(
+        Host(root=fixture_root("ubuntu2604-tls-certs"), live=False), name_hint="prod-db-7"
+    )
+    out = redact(report)
+    text = str(out)
+    assert "prod-db-7" not in text and "www.example.test" not in text
+    assert out["host"]["hostname"].startswith("host-")
+    assert out["score"] == report["score"]
+    keys = redact(scanner.scan(Host(root=fixture_root("debian11-old-openssh"), live=False)))
+    assert "/home/alice" not in str(keys) and "rsa2048" not in str(keys)
+
+
+def test_proc_net_parsing():
+    tcp = (
+        "  sl  local_address rem_address   st\n"
+        "   0: 0100007F:1F90 00000000:0000 0A\n"  # 127.0.0.1:8080 LISTEN
+        "   1: 00000000:0016 00000000:0000 0A\n"  # 0.0.0.0:22 LISTEN
+        "   2: 0100007F:9C40 0100007F:1F90 01\n"  # established, ignored
+    )
+    assert tlsprobe._proc_listeners(tcp, False) == {("127.0.0.1", 8080), ("0.0.0.0", 22)}
+    tcp6 = (
+        "x\n   0: 00000000000000000000000001000000:01BB 00000000000000000000000000000000:0000 0A\n"
+    )
+    assert tlsprobe._proc_listeners(tcp6, True) == {("::1", 443)}
+
+
+def test_parse_hello_retry_request():
+    exts = bytes.fromhex("002b00020304" + "00330002" + "11ec")
+    body = (
+        b"\x03\x03"
+        + tlsprobe.HRR_RANDOM
+        + b"\x00"
+        + b"\x13\x01"
+        + b"\x00"
+        + len(exts).to_bytes(2, "big")
+        + exts
+    )
+    msg = b"\x02" + len(body).to_bytes(3, "big") + body
+    r = tlsprobe.parse_server_hello(msg)
+    assert r.kind == "hello_retry" and r.version == "1.3" and r.group == "X25519MLKEM768"
+
+
+@pytest.fixture
+def tls_server(tmp_path):
+    """A local TLS server using this Python's OpenSSL."""
+    crypto = pytest.importorskip("cryptography")
+    del crypto
+    import datetime as dt
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "localhost")])
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(name)
+        .public_key(key.public_key())
+        .serial_number(1)
+        .not_valid_before(dt.datetime(2020, 1, 1))
+        .not_valid_after(dt.datetime(2040, 1, 1))
+        .sign(key, hashes.SHA256())
+    )
+    (tmp_path / "c.pem").write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    (tmp_path / "k.pem").write_bytes(
+        key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        )
+    )
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.load_cert_chain(tmp_path / "c.pem", tmp_path / "k.pem")
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", 0))
+    sock.listen(8)
+    sock.settimeout(0.2)
+    stop = threading.Event()
+
+    def serve():
+        while not stop.is_set():
+            try:
+                conn, _ = sock.accept()
+            except OSError:
+                continue
+            try:
+                conn.settimeout(2)
+                ctx.wrap_socket(conn, server_side=True).close()
+            except (OSError, ssl.SSLError):
+                conn.close()
+
+    t = threading.Thread(target=serve, daemon=True)
+    t.start()
+    yield sock.getsockname()[1]
+    stop.set()
+    t.join(1)
+    sock.close()
+
+
+def test_probe_against_local_server(tls_server):
+    r = tlsprobe.probe("127.0.0.1", tls_server)
+    assert r.tls and r.version == "1.3"
+    # Python's own OpenSSL decides what the server accepts.
+    assert r.pq_supported is (
+        ssl.OPENSSL_VERSION_INFO >= (3, 5) and "OpenSSL" in ssl.OPENSSL_VERSION
+    )
+
+
+def test_probe_non_tls_port():
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(1)
+    port = srv.getsockname()[1]
+
+    def answer():
+        c, _ = srv.accept()
+        c.recv(4096)
+        c.sendall(b"HTTP/1.0 400 Bad Request\r\n\r\n")
+        c.close()
+
+    threading.Thread(target=answer, daemon=True).start()
+    r = tlsprobe.probe("127.0.0.1", port, timeout=2)
+    srv.close()
+    assert not r.tls
+
+
+def test_probe_cli_runs(tls_server):
+    out = subprocess.run(
+        [sys.executable, "-m", "qdaycheck.cli", "probe", f"127.0.0.1:{tls_server}"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert out.returncode == 0 and "TLS 1.3" in out.stdout
+    time.sleep(0)

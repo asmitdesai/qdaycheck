@@ -1,0 +1,11 @@
+id: CERT-SIG-001
+title: Certificates use signatures that quantum computers can forge
+severity: low
+category: signature
+why: >-
+  RSA and ECDSA certificate signatures can be forged by a large quantum
+  computer. Public CAs don't issue post-quantum certificates yet, so there is
+  nothing to change today; this counts once per host.
+fix: No action yet. Keep the inventory and reissue when your CA offers ML-DSA or hybrid certificates.
+references:
+  - https://csrc.nist.gov/pubs/fips/204/final

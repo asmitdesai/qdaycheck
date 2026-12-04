@@ -228,6 +228,191 @@ def ssh_inv_001(f: dict) -> list[dict]:
     ]
 
 
+# --- TLS rules -----------------------------------------------------------
+def _openssl(f: dict) -> dict:
+    return f.get("openssl") or {}
+
+
+def _tls_cfg_source(tls: dict) -> str:
+    files = tls.get("files") or []
+    return "openssl.cnf" + (f" ({', '.join(files)})" if files else "")
+
+
+@check("TLS-LIB-001")
+def tls_lib_001(f: dict) -> list[dict]:
+    o = _openssl(f)
+    if f.get("platform") == "macos" or o.get("flavor") != "openssl" or not o.get("version"):
+        return []
+    if facts.at_least(o["version"], facts.versions()["openssl"]["mlkem_default_since"]):
+        return []
+    return [_hit({"source": o.get("source"), "value": f"OpenSSL {o['version']}"})]
+
+
+@check("TLS-CONF-001")
+def tls_conf_001(f: dict) -> list[dict]:
+    o = _openssl(f)
+    tls = o.get("tls") or {}
+    if not tls.get("groups_set_in_config"):
+        return []
+    if not facts.at_least(o.get("version"), facts.versions()["openssl"]["mlkem_default_since"]):
+        return []
+    if any(facts.is_pq_tls_group(g) for g in tls["groups"]):
+        return []
+    return [
+        _hit(
+            {
+                "source": _tls_cfg_source(tls),
+                "value": f"[{tls['section']}] Groups = {tls['groups_set_in_config']}",
+            },
+            "config-derived",
+        )
+    ]
+
+
+@check("TLS-CONF-002")
+def tls_conf_002(f: dict) -> list[dict]:
+    tls = _openssl(f).get("tls") or {}
+    groups = tls.get("groups") or []
+    if not tls.get("groups_set_in_config") or not groups:
+        return []
+    if any(facts.is_pq_tls_group(g) for g in groups) and not facts.is_pq_tls_group(groups[0]):
+        return [
+            _hit(
+                {
+                    "source": _tls_cfg_source(tls),
+                    "value": f"[{tls['section']}] Groups = {tls['groups_set_in_config']}",
+                },
+                "config-derived",
+            )
+        ]
+    return []
+
+
+@check("TLS-OS-001")
+def tls_os_001(f: dict) -> list[dict]:
+    if f.get("platform") != "macos" or not f.get("os_version"):
+        return []
+    if facts.at_least(f["os_version"], facts.versions()["macos"]["tls_mlkem_default_since"]):
+        return []
+    return [_hit({"source": "SystemVersion.plist", "value": f"macOS {f['os_version']}"})]
+
+
+def _probes(f: dict) -> list[dict]:
+    return f.get("tls_probe") or []
+
+
+@check("TLS-SVC-001")
+def tls_svc_001(f: dict) -> list[dict]:
+    bad = [p for p in _probes(f) if p.get("tls") and p.get("pq_supported") is False]
+    if not bad:
+        return []
+    return [
+        _hit(
+            {
+                "source": "TLS handshake to localhost",
+                "value": "; ".join(
+                    f"port {p['port']}: TLS {p['version'] or '?'}, "
+                    f"prefers {p['classical_group'] or '?'}, refused ML-KEM"
+                    for p in bad
+                ),
+                "count": len(bad),
+            }
+        )
+    ]
+
+
+@check("TLS-SVC-002")
+def tls_svc_002(f: dict) -> list[dict]:
+    old = [p for p in _probes(f) if p.get("tls") and p.get("version") == "1.2"]
+    if not old:
+        return []
+    return [
+        _hit(
+            {
+                "source": "TLS handshake to localhost",
+                "value": "; ".join(f"port {p['port']}: TLS 1.2 only" for p in old),
+                "count": len(old),
+            }
+        )
+    ]
+
+
+# --- certificate rules -------------------------------------------------------
+def _certs(f: dict) -> list[dict]:
+    return (f.get("certs") or {}).get("certificates") or []
+
+
+@check("CERT-WEAK-001")
+def cert_weak_001(f: dict) -> list[dict]:
+    weak = [
+        c
+        for c in _certs(f)
+        if (c["key_algorithm"] == "rsa" and (c.get("key_bits") or 0) < 2048)
+        or c["key_algorithm"] == "dsa"
+        or (c.get("signature_hash") or "") in ("sha1", "md5")
+    ]
+    if not weak:
+        return []
+    return [
+        _hit(
+            {
+                "source": "certificates",
+                "value": "; ".join(
+                    f"{c['path']}: {c['key_algorithm']}-{c.get('key_bits')}"
+                    f" signed with {c.get('signature_hash')}"
+                    for c in weak
+                ),
+                "count": len(weak),
+            }
+        )
+    ]
+
+
+@check("CERT-EXP-001")
+def cert_exp_001(f: dict) -> list[dict]:
+    cutoff = facts.versions()["cert_vulnerable_after"]
+    late = [c for c in _certs(f) if c.get("quantum_vulnerable") and c["not_after"][:10] > cutoff]
+    if not late:
+        return []
+    return [
+        _hit(
+            {
+                "source": "certificates",
+                "value": "; ".join(f"{c['path']}: valid until {c['not_after'][:10]}" for c in late),
+                "count": len(late),
+            }
+        )
+    ]
+
+
+@check("CERT-SIG-001")
+def cert_sig_001(f: dict) -> list[dict]:
+    vuln = [c for c in _certs(f) if c.get("quantum_vulnerable")]
+    if not vuln:
+        return []
+    return [
+        _hit({"source": "certificates", "value": f"{len(vuln)} certificates", "count": len(vuln)})
+    ]
+
+
+@check("TRUST-INV-001")
+def trust_inv_001(f: dict) -> list[dict]:
+    ts = (f.get("certs") or {}).get("trust_store")
+    if not ts:
+        return []
+    top = ", ".join(f"{n} {k}" for k, n in list(ts["by_key"].items())[:4])
+    return [
+        _hit(
+            {
+                "source": ts["source"],
+                "value": f"{ts['count']} trusted roots ({top}); "
+                f"{ts['quantum_vulnerable']} quantum-vulnerable",
+                "count": ts["count"],
+            }
+        )
+    ]
+
+
 # --- running and scoring -------------------------------------------------
 def evaluate(collected: dict) -> list[dict]:
     rules = load_rules()
@@ -267,4 +452,7 @@ def score(findings: list[dict]) -> dict:
 
 
 def signature_exposure(collected: dict) -> int:
-    return len({k["fingerprint"] for k in _keys(collected) if k.get("quantum_vulnerable")})
+    """SSH keys and certificates to rotate once post-quantum signatures land."""
+    fps = {k["fingerprint"] for k in _keys(collected) if k.get("quantum_vulnerable")}
+    fps |= {c["fingerprint"] for c in _certs(collected) if c.get("quantum_vulnerable")}
+    return len(fps)

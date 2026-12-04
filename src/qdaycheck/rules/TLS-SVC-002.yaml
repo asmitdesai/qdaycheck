@@ -1,0 +1,10 @@
+id: TLS-SVC-002
+title: A local TLS service only speaks TLS 1.2
+severity: medium
+category: key-exchange
+why: >-
+  Post-quantum key exchange is only defined for TLS 1.3. A service stuck on
+  TLS 1.2 can't be protected against harvest-now-decrypt-later at all.
+fix: Enable TLS 1.3 on the service (and upgrade its TLS library if it can't).
+references:
+  - https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/

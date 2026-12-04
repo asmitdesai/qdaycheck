@@ -1,0 +1,14 @@
+id: TLS-SVC-001
+title: A local TLS service rejects post-quantum key exchange
+severity: high
+category: key-exchange
+why: >-
+  qdaycheck connected to this TLS 1.3 service on localhost and offered only
+  ML-KEM hybrid groups. The service refused, so every client session uses
+  classical key exchange that can be recorded now and decrypted later.
+fix: >-
+  Upgrade the service or the TLS library it links (OpenSSL 3.5+, or a recent
+  Go, rustls or BoringSSL build), and make sure its own TLS settings allow
+  X25519MLKEM768.
+references:
+  - https://datatracker.ietf.org/doc/draft-ietf-tls-ecdhe-mlkem/

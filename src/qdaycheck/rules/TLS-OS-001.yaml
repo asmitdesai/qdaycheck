@@ -1,0 +1,11 @@
+id: TLS-OS-001
+title: macOS older than 26 has no post-quantum TLS in the system stack
+severity: medium
+category: key-exchange
+why: >-
+  From macOS 26, URLSession and Network.framework offer X25519MLKEM768 in TLS
+  1.3 by default. Earlier releases only use classical key exchange for apps
+  built on Apple's TLS stack, including Safari and most Mac apps.
+fix: Update to macOS 26 or later.
+references:
+  - https://support.apple.com/en-gb/122756
