@@ -18,7 +18,14 @@ Most post-quantum scanners look at source code or probe endpoints over the netwo
 pipx install qdaycheck        # or: uv tool install qdaycheck
 ```
 
-Until the first PyPI release, install from a clone: `uv sync && uv run qdaycheck --help`.
+Until the first PyPI release, install from a clone. With [uv](https://docs.astral.sh/uv/): `uv sync && uv run qdaycheck --help`. Without uv, plain Python 3.9+ works:
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install .
+sudo .venv/bin/qdaycheck scan -o "$(hostname).json"
+```
+
+On Debian and Ubuntu you may need `apt install python3-venv` first. A source install only includes the dashboard if you build it first (`cd web && npm ci && npm run build`); scanning and CBOM export work either way.
 
 ## Use
 
