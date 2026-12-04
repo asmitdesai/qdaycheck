@@ -29,6 +29,12 @@ jobs:
       - run: uv run qdaycheck scan -v --no-color -o runner-user.json
       - run: sudo "$(uv run which qdaycheck)" scan -v --no-color --probe-tls -o runner-root.json
       - run: uv run qdaycheck cbom runner-root.json -o runner.cbom.json
+      - name: What the root scan could read live
+        run: >-
+          python3 -c "import json; f=json.load(open('runner-root.json'))['facts'];
+          c=f['ssh']['server_config'] or {}; print('sshd source:', c.get('source'),
+          '| live error:', c.get('live_error')); print('client source:',
+          (f['ssh']['client_config'] or {}).get('source')); print('tls probe:', f['tls_probe'])"
       - name: SSH key exchange settings on the runner (for comparing with the scan)
         run: sudo grep -rhi "^[[:space:]]*kexalgorithms" /etc/ssh/ || echo "no KexAlgorithms set"
       - uses: actions/upload-artifact@v4

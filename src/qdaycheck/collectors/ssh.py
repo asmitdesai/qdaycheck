@@ -56,7 +56,11 @@ def _server_config(host: Host, version: str | None) -> dict:
     values, files = sshconfig.read_config(host, "/etc/ssh/sshd_config", "/etc/ssh")
     kex = sshconfig.apply_list_modifier(values.get("kexalgorithms"), facts.default_kex(version))
     hostkeys = values.get("hostkey", "")
+    live_error = None
+    if res is not None and (res.returncode != 0 or "kexalgorithms" not in res.stdout):
+        live_error = (res.stderr or res.stdout).strip()[:300] or f"exit {res.returncode}"
     return {
+        "live_error": live_error,
         "source": "sshd_config",
         "confidence": "config-derived",
         "kex": kex,
