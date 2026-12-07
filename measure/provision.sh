@@ -1,0 +1,90 @@
+#!/bin/sh
+# Install the distribution's own OpenSSH server/client, OpenSSL CLI and CA
+# bundle with its package manager, exactly as an administrator would, and
+# change nothing else. Runs as root inside a throwaway container.
+#
+# usage: provision.sh <family> <pocket>
+#   family: apt | dnf | yum | apk | zypper | pacman | tdnf
+#   pocket: current (all updates) | ga (apt only: release pocket, no updates)
+#
+# End-of-life releases are retried against the distribution's archive mirror.
+# Every fallback that was used is printed as "QD-FALLBACK: ..." so the run log
+# records it.
+set -u
+FAMILY=$1
+POCKET=${2:-current}
+log() { echo "QD-FALLBACK: $*"; }
+
+apt_fix_eol() {
+  # Ubuntu EOL releases move to old-releases; Debian EOL releases to archive.debian.org.
+  for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+    [ -f "$f" ] || continue
+    sed -i -e 's#https\?://\(archive\|security\|[a-z][a-z]\.archive\)\.ubuntu\.com/ubuntu#http://old-releases.ubuntu.com/ubuntu#g' \
+           -e 's#https\?://\(deb\|httpredir\|ftp\)\.debian\.org/debian-security#http://archive.debian.org/debian-security#g' \
+           -e 's#https\?://security\.debian\.org/debian-security#http://archive.debian.org/debian-security#g' \
+           -e 's#https\?://security\.debian\.org/\?#http://archive.debian.org/debian-security/#g' \
+           -e 's#https\?://\(deb\|httpredir\|ftp\)\.debian\.org/debian#http://archive.debian.org/debian#g' "$f"
+    # archive.debian.org has no -updates suite for old releases
+    grep -q archive.debian.org "$f" && sed -i -e '/-updates/d' "$f"
+  done
+  log "apt eol archive mirror"
+}
+
+apt_ga_only() {
+  # Keep only the release pocket: what the image would install on release day
+  # (Ubuntu) or at the image's point release (Debian).
+  for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list; do
+    [ -f "$f" ] || continue
+    sed -i -e '/-updates/d' -e '/-security/d' -e '/security\./d' -e '/-backports/d' "$f"
+  done
+  for f in /etc/apt/sources.list.d/*.sources; do
+    [ -f "$f" ] || continue
+    # deb822: drop the security stanza and the -updates/-backports suites
+    awk 'BEGIN{RS="";ORS="\n\n"} !/security/' "$f" > "$f.new" && mv "$f.new" "$f"
+    sed -i -e 's/ [a-z]*-updates//g' -e 's/ [a-z]*-backports//g' "$f"
+  done
+}
+
+apt_install() {
+  export DEBIAN_FRONTEND=noninteractive
+  APTOPT="-o Acquire::Check-Valid-Until=false -o Acquire::AllowInsecureRepositories=true -o APT::Get::AllowUnauthenticated=true -o Acquire::Retries=3"
+  apt-get $APTOPT update && apt-get $APTOPT install -y openssh-server openssh-client openssl ca-certificates
+}
+
+case "$FAMILY" in
+apt)
+  [ "$POCKET" = ga ] && apt_ga_only
+  apt_install || { apt_fix_eol; apt_install; } ;;
+dnf|yum)
+  PM=$FAMILY; command -v dnf >/dev/null 2>&1 && PM=dnf
+  pkgs="openssh-server openssh-clients openssl ca-certificates"
+  [ -d /usr/share/crypto-policies ] || [ -f /etc/fedora-release ] && pkgs="$pkgs crypto-policies"
+  $PM -y install $pkgs || {
+    # Fedora EOL -> archives; CentOS EOL -> vault
+    for f in /etc/yum.repos.d/*.repo; do
+      sed -i -e 's/^metalink=/#metalink=/' -e 's/^mirrorlist=/#mirrorlist=/' \
+        -e 's|^#\?baseurl=https\?://download\.\(example\|fedoraproject\.org\)/pub/fedora/linux|baseurl=https://archives.fedoraproject.org/pub/archive/fedora/linux|' \
+        -e 's|^#\?baseurl=https\?://mirror\.centos\.org/centos/\$releasever|baseurl=https://vault.centos.org/$releasever|' \
+        -e 's|^#\?baseurl=https\?://mirror\.centos\.org|baseurl=https://vault.centos.org|' "$f"
+    done
+    log "dnf/yum eol archive mirror"
+    $PM -y install $pkgs
+  } ;;
+tdnf)
+  tdnf -y install openssh-server openssh-clients openssl ca-certificates ;;
+apk)
+  apk add --no-cache openssh openssl ca-certificates || apk add openssh openssl ca-certificates ;;
+zypper)
+  zypper -n --gpg-auto-import-keys in openssh openssl ca-certificates || {
+    zypper -n --gpg-auto-import-keys in openssh-server openssh-clients openssl ca-certificates; } ;;
+pacman)
+  # Dated Arch images: pin the repos to the Arch Linux Archive for the image date.
+  if [ -n "${ARCH_ARCHIVE_DATE:-}" ]; then
+    echo "Server = https://archive.archlinux.org/repos/$ARCH_ARCHIVE_DATE/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist
+    sed -i 's/^SigLevel.*/SigLevel = Never/' /etc/pacman.conf
+    log "arch archive $ARCH_ARCHIVE_DATE"
+  fi
+  pacman -Syy --noconfirm --needed openssh openssl ca-certificates ;;
+none) true ;;
+*) echo "unknown family $FAMILY" >&2; exit 2 ;;
+esac

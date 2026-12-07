@@ -76,10 +76,22 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
 
 def cmd_probe(args: argparse.Namespace) -> int:
+    from . import sshprobe
     from .tlsprobe import probe
 
     results = []
     for target in args.targets:
+        if target.startswith("ssh://"):
+            h, _, port = target[6:].rpartition(":")
+            if not h or not port.isdigit():
+                h, port = target[6:], "22"
+            results.append(
+                {
+                    "protocol": "ssh",
+                    **sshprobe.probe(h.strip("[]"), int(port), args.timeout).to_dict(),
+                }
+            )
+            continue
         host, _, port = target.rpartition(":")
         if not host or not port.isdigit():
             host, port = target, "443"
@@ -90,6 +102,14 @@ def cmd_probe(args: argparse.Namespace) -> int:
         return 0
     for r in results:
         where = f"{r['host']}:{r['port']}"
+        if r.get("protocol") == "ssh":
+            if not r["ssh"]:
+                print(f"{where:<32} not SSH ({r['detail']})")
+            else:
+                pq = ", ".join(r["pq_offered"]) or "NO"
+                first = " (preferred)" if r["pq_first"] else ""
+                print(f"{where:<32} {r['banner']}  post-quantum: {pq}{first}")
+            continue
         if not r["tls"]:
             print(f"{where:<32} not TLS ({r['detail']})")
         elif r["pq_supported"]:
@@ -174,9 +194,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_scan)
 
     pr = sub.add_parser(
-        "probe", help="check whether TLS servers accept post-quantum key exchange (host:port)"
+        "probe", help="check whether TLS or SSH servers accept post-quantum key exchange"
     )
-    pr.add_argument("targets", nargs="+", help="host:port (port defaults to 443)")
+    pr.add_argument(
+        "targets", nargs="+", help="host:port (TLS, port defaults to 443) or ssh://host[:port]"
+    )
     pr.add_argument("--sni", help="server name to send (default: the host name)")
     pr.add_argument("--timeout", type=float, default=5.0)
     pr.add_argument("--json", action="store_true", help="print JSON")

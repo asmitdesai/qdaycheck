@@ -1,0 +1,76 @@
+name: measure
+
+# Runs the measurement corpus (measure/corpus/*.yaml) on GitHub's runners,
+# which have Docker and unrestricted access to distro mirrors and registries.
+# Each shard writes one JSON per image and variant; the last job merges them
+# into analysis/features.csv and analysis/summary.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      corpus:
+        description: corpus files (space separated)
+        default: measure/corpus/os.yaml measure/corpus/arch.yaml
+      only:
+        description: regex on entry id (empty = all)
+        default: ""
+      variants:
+        default: base,current,ga
+  push:
+    branches: ["claude/**", "measure/**"]
+    paths: ["measure/**", ".github/workflows/measure.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - name: Measure
+        run: >-
+          uv run python measure/run.py ${{ inputs.corpus || 'measure/corpus/os.yaml measure/corpus/arch.yaml' }}
+          -o results -j 3 --shard ${{ matrix.shard }}/12
+          --variants ${{ inputs.variants || 'base,current,ga' }}
+          ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.shard }}
+          path: results/
+          if-no-files-found: ignore
+
+  aggregate:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: results-*
+          path: results
+          merge-multiple: true
+      - run: uv run python measure/aggregate.py results -o analysis
+      - run: cat analysis/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - run: tar czf measure-results.tar.gz results analysis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: measure-results
+          path: |
+            measure-results.tar.gz
+            analysis/

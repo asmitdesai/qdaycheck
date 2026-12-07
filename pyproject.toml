@@ -45,4 +45,5 @@ select = ["E", "F", "W", "I", "B", "UP"]
 testpaths = ["tests"]
 
 [tool.ruff.lint.per-file-ignores]
+"measure/*" = ["E501"]
 "tests/test_sshkeys.py" = ["E501"]  # embedded public keys
