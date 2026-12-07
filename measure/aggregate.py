@@ -103,6 +103,26 @@ def row(r: dict) -> dict:
         "w_tls_pq": wt.get("pq_supported") if wt.get("tls") else None,
         "w_tls_classical_pick": wt.get("classical_group"),
     }
+    ts = (r.get("tls_stacks") or {}).get("summary") or {}
+    stacks = (r.get("tls_stacks") or {}).get("stacks") or []
+    gos = [x for x in stacks if x["kind"] == "go"]
+    out.update(
+        {
+            "kind": t.get("kind") or "os",
+            "category": t.get("category"),
+            "t_kinds": " ".join(ts.get("kinds") or []),
+            "t_openssl_versions": " ".join(ts.get("openssl_versions") or []),
+            "t_openssl_copies": ts.get("openssl_copies"),
+            "t_go_binaries": ts.get("go_binaries"),
+            "t_go_pq_default": ts.get("go_pq_default"),
+            "t_go_godebug_off": ts.get("go_pq_disabled_by_godebug"),
+            "t_go_versions": " ".join(sorted({x["version"] or "?" for x in gos})),
+            "t_any_pq_default": ts.get("any_pq_default"),
+            "t_all_known_pq_default": ts.get("all_known_pq_default") if stacks else None,
+            "mac_urlsession_kex": o.get("apple_tls_urlsession_kex"),
+            "mac_curl_kex": o.get("apple_tls_curl_kex"),
+        }
+    )
     # The headline derived facts
     out["ssh_capable_but_off"] = bool(out["o_ssh_pq_capable"]) and out["o_sshd_pq"] is False
     out["tls_capable_but_off"] = (
@@ -132,6 +152,7 @@ def summary(rows: list[dict]) -> str:
     out += [f"| {v} | {s} | {n} |" for (v, s), n in sorted(by_status.items())]
 
     cur = [x for x in rows if x["variant"] == "current" and x["status"] == "ok"]
+    # rows from different result files can carry different keys; keep the union
     cur.sort(key=lambda x: (x["distro"], x["released"] or "", vkey(x["release"])))
     out += [
         "",
@@ -181,7 +202,7 @@ def summary(rows: list[dict]) -> str:
         f"- TLS default is PQ: static (first group) vs negotiated {agree(cur, 's_tls_pq_first', 'o_tls_negotiated_pq')}; negotiated vs wire {agree(cur, 'o_tls_negotiated_pq', 'w_tls_pq')}",
         "",
     ]
-    base = [x for x in rows if x["variant"] == "base" and x["status"] == "ok"]
+    base = [x for x in rows if x["variant"] == "base" and x["status"] == "ok" and x["kind"] == "os"]
     out += [
         "## Container base images as published (variant `base`)",
         "",
@@ -189,6 +210,51 @@ def summary(rows: list[dict]) -> str:
         f"ship libcrypto: {sum(1 for x in base if x['s_openssl'])}",
         "",
     ]
+    mac = [x for x in rows if x["variant"] == "live"]
+    if mac:
+        out += [
+            "## macOS (live)",
+            "",
+            "| machine | macOS | OpenSSH | TLS lib | sshd PQ first | ssh negotiated | URLSession kex | curl kex | ssh-keygen default |",
+            "|---|---|---|---|---|---|---|---|---|",
+        ]
+        for x in sorted(mac, key=lambda x: vkey(x["release"] or "0")):
+            out.append(
+                f"| {x['id']} | {x['release']} | {x['o_openssh'] or '–'} | {x['o_openssl'] or '–'} | {yn(x['o_sshd_pq_first'])} "
+                f"| {x['o_ssh_negotiated'] or '–'} | {x['mac_urlsession_kex'] or '–'} | {x['mac_curl_kex'] or '–'} | {x['o_keygen_default'] or '–'} |"
+            )
+        out.append("")
+    apps = [x for x in rows if x["kind"] == "app" and x["status"] == "ok"]
+    if apps:
+        n = len(apps)
+        withstack = [x for x in apps if x["t_kinds"]]
+        anypq = sum(1 for x in apps if x["t_any_pq_default"])
+        allpq = sum(1 for x in apps if x["t_all_known_pq_default"])
+        go_apps = [x for x in apps if x["t_go_binaries"]]
+        gd = sum(1 for x in apps if x["t_go_godebug_off"])
+        old_ossl = sum(
+            1
+            for x in apps
+            if x["t_openssl_versions"]
+            and all(vkey(v) < (3, 5) for v in x["t_openssl_versions"].split())
+        )
+        out += [
+            "## Application images (as published)",
+            "",
+            f"- {n} images scanned; {len(withstack)} carry at least one TLS implementation",
+            f"- at least one PQ-by-default TLS stack: {anypq}; every stack with a known default is PQ: {allpq}",
+            f"- carry Go binaries: {len(go_apps)}; images with a Go binary whose PQ default is switched off by GODEBUG: {gd}",
+            f"- every OpenSSL copy older than 3.5 (no ML-KEM possible): {old_ossl}",
+            "",
+            "| image | category | stacks | OpenSSL | Go | Go PQ / Go bins | any PQ default |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        for x in sorted(apps, key=lambda x: (x["category"] or "", x["id"])):
+            out.append(
+                f"| {x['id']} | {x['category']} | {x['t_kinds'] or '–'} | {x['t_openssl_versions'] or '–'} | {x['t_go_versions'] or '–'} "
+                f"| {x['t_go_pq_default'] or 0}/{x['t_go_binaries'] or 0} | {yn(x['t_any_pq_default'])} |"
+            )
+        out.append("")
     bad = [x for x in rows if x["status"] != "ok"]
     if bad:
         out += ["## Failed runs", "", "| id | variant | status |", "|---|---|---|"]

@@ -10,7 +10,7 @@ on:
     inputs:
       corpus:
         description: corpus files (space separated)
-        default: measure/corpus/os.yaml measure/corpus/arch.yaml
+        default: measure/corpus/os.yaml measure/corpus/arch.yaml measure/corpus/apps.yaml
       only:
         description: regex on entry id (empty = all)
         default: ""
@@ -45,7 +45,7 @@ jobs:
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
       - name: Measure
         run: >-
-          uv run python measure/run.py ${{ inputs.corpus || 'measure/corpus/os.yaml measure/corpus/arch.yaml' }}
+          uv run python measure/run.py ${{ inputs.corpus || 'measure/corpus/os.yaml measure/corpus/arch.yaml measure/corpus/apps.yaml' }}
           -o results -j 3 --shard ${{ matrix.shard }}/12
           --variants ${{ inputs.variants || 'base,current,ga' }}
           ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
@@ -56,8 +56,30 @@ jobs:
           path: results/
           if-no-files-found: ignore
 
+  macos:
+    # GitHub's macOS runners: one result per macOS release they offer.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync
+      - name: Measure this Mac
+        run: sudo "$(uv run which python)" measure/macos.py -o results --label "runner-${{ matrix.os }}-$(sw_vers -productVersion)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.os }}
+          path: results/
+          if-no-files-found: ignore
+
   aggregate:
-    needs: shard
+    needs: [shard, macos]
     if: always()
     runs-on: ubuntu-latest
     steps:

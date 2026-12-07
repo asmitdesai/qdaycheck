@@ -45,6 +45,9 @@ from qdaycheck import __version__, scanner, sshprobe, tlsprobe
 from qdaycheck.host import Host
 from qdaycheck.image import _safe_members
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tlsstacks  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROVISION = os.path.join(HERE, "provision.sh")
 ORACLE = os.path.join(HERE, "oracle.sh")
@@ -275,6 +278,7 @@ class Job:
             report = scanner.scan(
                 Host(root=root, live=False), name_hint=self.key, image=self.result.get("image")
             )
+            self.result["tls_stacks"] = tlsstacks.scan_root(root)
             report["facts"].pop("certs", None)  # large and identical across a family; keep summary
             self.result["static"] = report
         finally:
@@ -359,8 +363,19 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     print(f"{len(jobs)} jobs, {a.jobs} at a time", flush=True)
 
+    import threading
+    from collections import Counter
+
+    remaining = Counter(j.e["image"] for j in jobs)
+    lock = threading.Lock()
+
     def one(job: Job) -> str:
         res = job.run()
+        with lock:
+            remaining[job.e["image"]] -= 1
+            last = remaining[job.e["image"]] == 0
+        if last:  # free the image's layers once its last variant is done
+            sh(["docker", "rmi", "-f", job.e["image"]], check=False)
         with open(job.out + ".tmp", "w") as fh:
             json.dump(res, fh, indent=1, default=str)
         os.replace(job.out + ".tmp", job.out)
@@ -368,9 +383,6 @@ def main(argv: list[str] | None = None) -> int:
 
     with ThreadPoolExecutor(max_workers=a.jobs) as pool:
         statuses = list(pool.map(one, jobs))
-    # free the base image layers once every variant of an entry is done
-    for ref in {j.e["image"] for j in jobs}:
-        sh(["docker", "rmi", "-f", ref], check=False)
     summary = {s: statuses.count(s) for s in set(statuses)}
     print("done:", summary, flush=True)
     return 0
