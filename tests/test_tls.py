@@ -183,3 +183,53 @@ def test_probe_cli_runs(tls_server):
     )
     assert out.returncode == 0 and "TLS 1." in out.stdout
     time.sleep(0)
+
+
+def _fake_ssh_server(kex: str):
+    import struct as _s
+
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(1)
+
+    def serve():
+        conn, _ = srv.accept()
+        with conn:
+            conn.sendall(b"hello, not the banner yet\r\nSSH-2.0-OpenSSH_9.6\r\n")
+            lists = [
+                kex,
+                "ssh-ed25519",
+                "aes128-ctr",
+                "aes128-ctr",
+                "hmac-sha2-256",
+                "hmac-sha2-256",
+                "none",
+                "none",
+                "",
+                "",
+            ]
+            payload = bytes([20]) + b"\0" * 16
+            for item in lists:
+                payload += _s.pack(">I", len(item)) + item.encode()
+            payload += b"\0" + b"\0\0\0\0"
+            pad = 8 - (len(payload) + 5) % 8 + 8
+            conn.sendall(_s.pack(">IB", len(payload) + pad + 1, pad) + payload + b"\0" * pad)
+            conn.recv(100)
+        srv.close()
+
+    threading.Thread(target=serve, daemon=True).start()
+    return srv.getsockname()[1]
+
+
+def test_ssh_kexinit_probe():
+    from qdaycheck import sshprobe
+
+    port = _fake_ssh_server("curve25519-sha256,sntrup761x25519-sha512@openssh.com,ext-info-s")
+    r = sshprobe.probe("127.0.0.1", port, timeout=3)
+    assert r.ssh and r.banner == "SSH-2.0-OpenSSH_9.6"
+    assert r.pq_offered == ["sntrup761x25519-sha512@openssh.com"]
+    assert r.pq_first is False
+    assert (
+        sshprobe.negotiate(["mlkem768x25519-sha256", "curve25519-sha256"], r.kex)
+        == "curve25519-sha256"
+    )
