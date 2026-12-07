@@ -215,7 +215,17 @@ class Job:
 
     def _pull(self) -> None:
         ref = self.e["image"]
-        sh(["docker", "pull", "-q", "--platform", self.platform, ref], timeout=900)
+        for attempt in range(3):
+            p = sh(
+                ["docker", "pull", "-q", "--platform", self.platform, ref], timeout=900, check=False
+            )
+            if p.returncode == 0:
+                break
+            if "not found" in p.stderr and "manifest" in p.stderr:
+                break  # the tag does not exist; retrying will not help
+            time.sleep(10 * (attempt + 1))
+        if p.returncode != 0:
+            raise RuntimeError(f"docker pull {ref}: {p.stderr.strip()[-400:]}")
         insp = json.loads(sh(["docker", "image", "inspect", ref]).stdout)[0]
         self.result["image"] = {
             "ref": ref,
@@ -354,9 +364,6 @@ def main(argv: list[str] | None = None) -> int:
         with open(job.out + ".tmp", "w") as fh:
             json.dump(res, fh, indent=1, default=str)
         os.replace(job.out + ".tmp", job.out)
-        # keep runner disks from filling up
-        if job.variant != "base":
-            sh(["docker", "image", "prune", "-f"], check=False)
         return res["status"]
 
     with ThreadPoolExecutor(max_workers=a.jobs) as pool:
