@@ -123,7 +123,7 @@ def summarize_oracle(sec: dict[str, str]) -> dict:
     hk = re.search(r"kex: host key algorithm: (\S+)", neg)
     tls = sec.get("tls-negotiated", "")
     g = re.search(r"Negotiated TLS1\.3 group: (\S+)", tls) or re.search(
-        r"(?:Server|Peer) Temp Key: ([^,\s]+)", tls
+        r"(?:Server|Peer) Temp Key: (?:ECDH, )?([^,\s]+)", tls
     )
     proto = re.search(r"Protocol\s*:\s*(\S+)", tls) or re.search(r"New, (TLSv[\d.]+)", tls)
     kem = sec.get("openssl-kem", "")
@@ -134,7 +134,7 @@ def summarize_oracle(sec: dict[str, str]) -> dict:
         "openssl": ov.group(2) if ov else None,
         "openssl_flavor": ov.group(1).lower() if ov else None,
         "crypto_policy": (sec.get("crypto-policy") or "").splitlines()[0]
-        if sec.get("crypto-policy") and "not found" not in sec.get("crypto-policy", "")
+        if sec.get("crypto-policy") and "no crypto-policies" not in sec.get("crypto-policy", "")
         else None,
         "sshd_kex": sshd_kex.split(",") if sshd_kex else None,
         "ssh_kex": ssh_kex.split(",") if ssh_kex else None,

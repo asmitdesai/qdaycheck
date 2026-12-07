@@ -141,42 +141,63 @@ images:
   family: apt
   released: 2013-05
   codename: wheezy
+  variants:
+  - base
+  - current
 - distro: debian
   release: '8'
   image: debian/eol:jessie
   family: apt
   released: 2015-04
   codename: jessie
+  variants:
+  - base
+  - current
 - distro: debian
   release: '9'
   image: debian:stretch
   family: apt
   released: 2017-06
   codename: stretch
+  variants:
+  - base
+  - current
 - distro: debian
   release: '10'
   image: debian:buster
   family: apt
   released: 2019-07
   codename: buster
+  variants:
+  - base
+  - current
 - distro: debian
   release: '11'
   image: debian:bullseye
   family: apt
   released: 2021-08
   codename: bullseye
+  variants:
+  - base
+  - current
 - distro: debian
   release: '12'
   image: debian:bookworm
   family: apt
   released: 2023-06
   codename: bookworm
+  variants:
+  - base
+  - current
 - distro: debian
   release: '13'
   image: debian:trixie
   family: apt
   released: 2025-08
   codename: trixie
+  variants:
+  - base
+  - current
 - distro: debian
   release: testing
   image: debian:testing

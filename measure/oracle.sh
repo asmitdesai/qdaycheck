@@ -10,7 +10,9 @@ sec() { echo "===QD:$1==="; }
 sec os-release; cat /etc/os-release 2>/dev/null || cat /usr/lib/os-release 2>/dev/null
 sec uname-m; uname -m
 sec ssh-V; ssh -V 2>&1
-sec crypto-policy; update-crypto-policies --show 2>&1
+sec crypto-policy
+cat /etc/crypto-policies/state/current 2>/dev/null || grep -v '^#' /etc/crypto-policies/config 2>/dev/null \
+  || echo "no crypto-policies"
 sec openssl-version; openssl version -a 2>&1
 sec openssl-kem; openssl list -kem-algorithms 2>&1
 sec openssl-tls-groups; openssl list -tls-groups 2>&1

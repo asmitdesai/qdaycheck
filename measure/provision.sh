@@ -40,7 +40,7 @@ apt_ga_only() {
   for f in /etc/apt/sources.list.d/*.sources; do
     [ -f "$f" ] || continue
     # deb822: drop the security stanza and the -updates/-backports suites
-    awk 'BEGIN{RS="";ORS="\n\n"} !/security/' "$f" > "$f.new" && mv "$f.new" "$f"
+    awk 'BEGIN{RS="";ORS="\n\n"} {n=split($0,L,"\n"); sec=0; for(i=1;i<=n;i++) if (L[i] ~ /^Suites:.*-security/) sec=1; if (!sec) print}' "$f" > "$f.new" && mv "$f.new" "$f"
     sed -i -e 's/ [a-z]*-updates//g' -e 's/ [a-z]*-backports//g' "$f"
   done
 }
@@ -56,12 +56,16 @@ apt)
   [ "$POCKET" = ga ] && apt_ga_only
   apt_install || { apt_fix_eol; apt_install; } ;;
 dnf|yum)
-  PM=$FAMILY; command -v dnf >/dev/null 2>&1 && PM=dnf
+  PM=yum; command -v dnf >/dev/null 2>&1 && PM=dnf
   pkgs="openssh-server openssh-clients openssl ca-certificates"
   [ -d /usr/share/crypto-policies ] || [ -f /etc/fedora-release ] && pkgs="$pkgs crypto-policies"
   $PM -y install $pkgs || {
     # Fedora EOL -> archives; CentOS EOL -> vault
+    # CentOS vault keeps only full point releases (6.10, 7.9.2009, 8.5.2111)
+    CVER=$(sed -n 's/^CentOS[^0-9]*\([0-9][0-9.]*\).*/\1/p' /etc/redhat-release 2>/dev/null)
+    [ "$CVER" = 6.10 ] || [ "$CVER" = 8.5.2111 ] || [ "$CVER" = 7.9.2009 ] || case "$CVER" in 6*) CVER=6.10;; 7*) CVER=7.9.2009;; 8*) CVER=8.5.2111;; esac
     for f in /etc/yum.repos.d/*.repo; do
+      [ -n "$CVER" ] && sed -i -e "s|^#\?baseurl=https\?://mirror\.centos\.org/\(centos\|\$contentdir\)/\$releasever|baseurl=http://vault.centos.org/$CVER|" "$f"
       sed -i -e 's/^metalink=/#metalink=/' -e 's/^mirrorlist=/#mirrorlist=/' \
         -e 's|^#\?baseurl=https\?://download\.\(example\|fedoraproject\.org\)/pub/fedora/linux|baseurl=https://archives.fedoraproject.org/pub/archive/fedora/linux|' \
         -e 's|^#\?baseurl=https\?://mirror\.centos\.org/centos/\$releasever|baseurl=https://vault.centos.org/$releasever|' \
