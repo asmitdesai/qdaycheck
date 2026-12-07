@@ -206,7 +206,11 @@ class Job:
             sh(["docker", "rmi", "-f", self.tag], check=False)
             self.result["seconds"] = round(time.time() - t0, 1)
             self.result["finished_at"] = now()
-        self.log(f"{self.result['status']} in {self.result['seconds']}s")
+        why = self.result.get("error") or ""
+        if self.result["status"] == "provision_failed":
+            why = (self.result["steps"]["provision"]["log_tail"] or "").strip().splitlines()[-1:]
+            why = why[0] if why else ""
+        self.log(f"{self.result['status']} in {self.result['seconds']}s {why[:300]}".rstrip())
         return self.result
 
     def _pull(self) -> None:
