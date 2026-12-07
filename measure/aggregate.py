@@ -105,7 +105,7 @@ def row(r: dict) -> dict:
     }
     ts = (r.get("tls_stacks") or {}).get("summary") or {}
     stacks = (r.get("tls_stacks") or {}).get("stacks") or []
-    gos = [x for x in stacks if x["kind"] == "go"]
+    gos = [x for x in stacks if x["kind"] == "go" and x.get("uses_tls")]
     out.update(
         {
             "kind": t.get("kind") or "os",
@@ -124,6 +124,11 @@ def row(r: dict) -> dict:
         }
     )
     # The headline derived facts
+    out["go_pq_off"] = " ".join(
+        f"{x['path']}(go{x['version']},{x.get('module') or '?'})"
+        for x in gos
+        if x.get("pq_default") is False
+    )
     out["ssh_capable_but_off"] = bool(out["o_ssh_pq_capable"]) and out["o_sshd_pq"] is False
     out["tls_capable_but_off"] = (
         bool(out["o_tls_mlkem_capable"]) and out["o_tls_negotiated_pq"] is False
@@ -254,6 +259,16 @@ def summary(rows: list[dict]) -> str:
                 f"| {x['id']} | {x['category']} | {x['t_kinds'] or '–'} | {x['t_openssl_versions'] or '–'} | {x['t_go_versions'] or '–'} "
                 f"| {x['t_go_pq_default'] or 0}/{x['t_go_binaries'] or 0} | {yn(x['t_any_pq_default'])} |"
             )
+        off = [x for x in apps if x["go_pq_off"]]
+        if off:
+            out += [
+                "",
+                "### Go TLS binaries with post-quantum off",
+                "",
+                "| image | binary (Go version, module) |",
+                "|---|---|",
+            ]
+            out += [f"| {x['id']} | {x['go_pq_off']} |" for x in off]
         out.append("")
     bad = [x for x in rows if x["status"] != "ok"]
     if bad:

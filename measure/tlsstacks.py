@@ -166,12 +166,19 @@ def scan_root(root: str) -> dict:
                 continue
             gi = go_buildinfo(data) if GO_MAGIC in data else None
             if gi:
-                add({**go_stack(gi), "path": relp})
+                # crypto/tls function names survive stripping (pclntab)
+                add({**go_stack(gi), "uses_tls": b"crypto/tls.(*Conn)" in data, "path": relp})
+            # A binary that links libssl dynamically still embeds the dated version
+            # string it was built against (nginx -V, the openssl CLI). That is not
+            # a second TLS stack, so only statically linked copies count.
+            dynamic = b"libcrypto.so" in data or b"libssl.so" in data
             has_openssl = False
             for m in OPENSSL_RE.finditer(data):
                 has_openssl = True
                 flavor, ver = m.group(1).decode().lower(), m.group(2).decode()
                 is_lib = fn.startswith(("libcrypto", "libssl"))
+                if not is_lib and dynamic:
+                    break
                 add(
                     {
                         "kind": flavor if is_lib else f"{flavor}-static",
@@ -227,6 +234,8 @@ def scan_root(root: str) -> dict:
 
 
 def summarize(stacks: list[dict]) -> dict:
+    # A Go binary without crypto/tls (gosu, tini-like helpers) is not a TLS stack.
+    stacks = [s for s in stacks if s["kind"] != "go" or s.get("uses_tls")]
     kinds = sorted({s["kind"] for s in stacks})
     go = [s for s in stacks if s["kind"] == "go"]
     ossl = [s for s in stacks if s["kind"] in ("openssl", "openssl-static")]
@@ -234,7 +243,7 @@ def summarize(stacks: list[dict]) -> dict:
     return {
         "kinds": kinds,
         "n": len(stacks),
-        "go_binaries": len(go),
+        "go_binaries": len(go),  # Go binaries that contain crypto/tls
         "go_pq_default": sum(1 for s in go if s["pq_default"]),
         "go_pq_disabled_by_godebug": sum(
             1 for s in go if s["pq_default"] is False and vt(s["version"] or "0") >= (1, 23)

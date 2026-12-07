@@ -4,12 +4,15 @@
 # URLSession (Network.framework) and the system curl negotiate with a server
 # that reports the key exchange it saw (Cloudflare's PQ research endpoint).
 sec() { echo "===QD:$1==="; }
+# Apple's own binaries only: runners and many Macs put Homebrew's first in PATH.
+PATH=/usr/bin:/bin:/usr/sbin:/sbin; export PATH
 TRACE=https://pq.cloudflareresearch.com/cdn-cgi/trace
 
 sec os-release; sw_vers
 sec uname-m; uname -m
 sec ssh-V; ssh -V 2>&1
 sec crypto-policy; echo "no crypto-policies"
+sec ssh-config-dropins; ls /etc/ssh/sshd_config.d /etc/ssh/ssh_config.d 2>&1; grep -rhi "^[[:space:]]*kexalgorithms" /etc/ssh/ 2>/dev/null
 sec openssl-version; openssl version -a 2>&1
 sec openssl-kem; openssl list -kem-algorithms 2>&1
 ls /etc/ssh/ssh_host_*_key >/dev/null 2>&1 || ssh-keygen -A >/dev/null 2>&1
