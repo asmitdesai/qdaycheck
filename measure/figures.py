@@ -1,0 +1,272 @@
+"""Build the paper's figures and number macros from aggregate.py's features.csv.
+
+    python measure/figures.py analysis/features.csv -o paper/generated
+
+Writes:
+  numbers.tex         \\newcommand macros for every number quoted in the paper text
+  fig-timeline.pdf    SSH and TLS default posture per distro release over time
+  fig-hardening.pdf   what each hardening guide does to the negotiated SSH key exchange
+
+Needs matplotlib (not a runtime dependency of qdaycheck itself).
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import os
+from collections import Counter
+
+# Reference palette (dataviz skill, light mode). Gray is a "no PQ" state, not a series,
+# and every state also has its own marker shape so colour is never the only cue.
+C_PQ = "#257de0"  # blue: post-quantum by default
+C_OFF = "#f47230"  # orange: capable but switched off
+C_NO = "#b0b0b0"  # gray: software cannot do PQ
+TEXT = "#333333"
+GRID = "#e6e6e6"
+
+
+def b(v):
+    return {"True": True, "False": False}.get(v)
+
+
+def load(path):
+    with open(path, newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def ym(s):
+    try:
+        y, m = s.split("-")[:2]
+        return int(y) + (int(m) - 1) / 12
+    except (ValueError, AttributeError):
+        return None
+
+
+def ssh_state(x):
+    if b(x.get("o_sshd_pq_first")):
+        return "pq"
+    if b(x.get("o_ssh_pq_capable")):
+        return "off"
+    if x.get("o_openssh"):
+        return "no"
+    return None
+
+
+def tls_state(x):
+    if b(x.get("o_tls_negotiated_pq")):
+        return "pq"
+    if b(x.get("o_tls_mlkem_capable")):
+        return "off"
+    if x.get("o_openssl"):
+        return "no"
+    return None
+
+
+def os_rows(rows, variant="current"):
+    return [
+        x
+        for x in rows
+        if x.get("variant") == variant
+        and x.get("status") == "ok"
+        and (x.get("kind") or "os") == "os"
+    ]
+
+
+def numbers(rows) -> dict[str, object]:
+    n: dict[str, object] = {}
+    cur = os_rows(rows)
+    base = os_rows(rows, "base")
+    apps = [x for x in rows if x.get("kind") == "app" and x.get("status") == "ok"]
+    hard = [x for x in rows if x.get("kind") == "hardening" and x.get("status") == "ok"]
+    ok = [x for x in rows if x.get("status") == "ok"]
+    n["Runs"] = len(rows)
+    n["RunsOK"] = len(ok)
+    n["Images"] = len({x["id"] for x in rows if (x.get("kind") or "os") == "os"})
+    n["Distros"] = len({x["distro"] for x in cur})
+    yrs = [x["released"][:4] for x in cur if x.get("released")]
+    n["FirstYear"], n["LastYear"] = (min(yrs), max(yrs)) if yrs else ("?", "?")
+
+    ss = Counter(ssh_state(x) for x in cur)
+    ts = Counter(tls_state(x) for x in cur)
+    n["SshCapable"] = ss["pq"] + ss["off"]
+    n["SshPQ"] = ss["pq"]
+    n["SshOff"] = ss["off"]
+    n["TlsCapable"] = ts["pq"] + ts["off"]
+    n["TlsPQ"] = ts["pq"]
+    n["TlsOff"] = ts["off"]
+    pol = [x for x in cur if ssh_state(x) == "off" and (x.get("o_crypto_policy") or "").startswith("DEFAULT")]
+    n["SshOffPolicy"] = len(pol)
+    tpol = [x for x in cur if tls_state(x) == "off" and (x.get("o_crypto_policy") or "").startswith("DEFAULT")]
+    n["TlsOffPolicy"] = len(tpol)
+
+    def agree(a, bk, pool):
+        p = [(b(x.get(a)), b(x.get(bk))) for x in pool]
+        p = [(u, v) for u, v in p if u is not None and v is not None]
+        return sum(u == v for u, v in p), len(p)
+
+    a, t = agree("s_sshd_pq", "o_sshd_pq", ok)
+    n["AccSshdAgree"], n["AccSshdTotal"] = a, t
+    n["AccSshdPct"] = round(100 * a / t) if t else 0
+    a, t = agree("s_tls_pq_first", "o_tls_negotiated_pq", ok)
+    n["AccTlsAgree"], n["AccTlsTotal"] = a, t
+    n["AccTlsPct"] = round(100 * a / t) if t else 0
+    a, t = agree("o_sshd_pq", "w_ssh_pq", ok)
+    n["AccWireAgree"], n["AccWireTotal"] = a, t
+
+    n["BaseImages"] = len(base)
+    n["BaseWithSshd"] = sum(1 for x in base if x.get("s_openssh"))
+    n["BaseWithLibcrypto"] = sum(1 for x in base if x.get("s_openssl"))
+
+    n["Apps"] = len(apps)
+    n["AppsAnyPQ"] = sum(1 for x in apps if b(x.get("t_any_pq_default")))
+    n["AppsAllPQ"] = sum(1 for x in apps if b(x.get("t_all_known_pq_default")))
+    n["AppsGo"] = sum(1 for x in apps if (x.get("t_go_binaries") or "0") not in ("", "0"))
+    n["AppsGoOff"] = sum(1 for x in apps if (x.get("t_go_godebug_off") or "0") not in ("", "0"))
+
+    n["HardRuns"] = len(hard)
+    base_neg = {
+        (x["distro"], x["release"]): (x.get("o_ssh_negotiated") or "")
+        for x in cur
+    }
+
+    def is_pq(k):
+        return k.startswith(("mlkem", "sntrup"))
+
+    lost = [
+        x
+        for x in hard
+        if is_pq(base_neg.get((x["distro"], x["release"]), ""))
+        and not is_pq(x.get("o_ssh_negotiated") or "")
+    ]
+    n["HardLost"] = len(lost)
+    n["HardProfiles"] = len({x.get("profile") for x in hard})
+
+    sk = [x for x in ok if x.get("sk_algs")]
+    n["SignImages"] = len(sk)
+    n["SignRsaOnly"] = sum(1 for x in sk if b(x.get("sk_all_rsa")))
+    n["SignPQ"] = sum(1 for x in sk if b(x.get("sk_any_pq")))
+    return n
+
+
+def write_numbers(n, path):
+    with open(path, "w") as fh:
+        fh.write("% generated by measure/figures.py; do not edit\n")
+        for k, v in n.items():
+            fh.write(f"\\newcommand{{\\n{k}}}{{{v}\\xspace}}\n")
+
+
+STYLE = {
+    "pq": dict(color=C_PQ, marker="o", label="PQ by default"),
+    "off": dict(color=C_OFF, marker="D", label="capable, but off"),
+    "no": dict(color=C_NO, marker="x", label="not capable"),
+}
+
+
+def fig_timeline(rows, path):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    cur = [x for x in os_rows(rows) if ym(x.get("released"))]
+    distros = sorted({x["distro"] for x in cur}, key=lambda d: min(ym(x["released"]) for x in cur if x["distro"] == d))
+    yi = {d: i for i, d in enumerate(distros)}
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 0.16 * len(distros) + 1.0), sharey=True)
+    for ax, (title, fn) in zip(axes, (("SSH (sshd prefers PQ KEX)", ssh_state), ("TLS (default endpoints negotiate ML-KEM)", tls_state))):
+        for st, sty in STYLE.items():
+            pts = [(ym(x["released"]), yi[x["distro"]]) for x in cur if fn(x) == st]
+            if pts:
+                xs, ys = zip(*pts)
+                ax.scatter(xs, ys, s=18 if sty["marker"] != "x" else 14, linewidths=1.0 if sty["marker"] == "x" else 0.6,
+                           edgecolors="white" if sty["marker"] != "x" else None, zorder=3, **sty)
+        ax.set_title(title, fontsize=8, color=TEXT, loc="left")
+        for yr, lab in ((2022.25, "OpenSSH 9.0"), (2025.25, "OpenSSL 3.5 / OpenSSH 10.0")):
+            if title.startswith("SSH") or yr > 2025:
+                ax.axvline(yr, color="#888888", lw=0.6, ls=(0, (2, 2)), zorder=1)
+        ax.grid(axis="x", color=GRID, lw=0.5)
+        ax.set_axisbelow(True)
+        ax.tick_params(labelsize=7, colors=TEXT, length=2)
+        for s in ("top", "right"):
+            ax.spines[s].set_visible(False)
+        ax.set_xlabel("release date", fontsize=7, color=TEXT)
+    axes[0].set_yticks(range(len(distros)), distros)
+    axes[0].invert_yaxis()
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=3, fontsize=7, frameon=False, bbox_to_anchor=(0.5, -0.01))
+    fig.tight_layout(rect=(0, 0.05, 1, 1))
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def fig_hardening(rows, path):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    cur = {(x["distro"], x["release"]): x for x in os_rows(rows)}
+    hard = [x for x in rows if x.get("kind") == "hardening" and x.get("status") == "ok"]
+    if not hard:
+        return
+    targets = sorted({(x["distro"], x["release"]) for x in hard})
+    profiles = sorted({x["profile"] for x in hard})
+    cols = ["(distro default)"] + profiles
+
+    def st(neg):
+        neg = neg or ""
+        if neg.startswith("mlkem"):
+            return "mlkem"
+        if neg.startswith("sntrup"):
+            return "sntrup"
+        return "classical" if neg else None
+
+    cell = {
+        "mlkem": (C_PQ, "ML-KEM"),
+        "sntrup": ("#84b9f3", "sntrup"),
+        "classical": (C_OFF, "classical"),
+    }
+    fig, ax = plt.subplots(figsize=(7.0, 0.28 * len(targets) + 1.1))
+    for i, t in enumerate(targets):
+        vals = [st((cur.get(t) or {}).get("o_ssh_negotiated"))]
+        for p in profiles:
+            m = [x for x in hard if (x["distro"], x["release"]) == t and x["profile"] == p]
+            vals.append(st(m[0].get("o_ssh_negotiated")) if m else None)
+        for j, v in enumerate(vals):
+            if v is None:
+                ax.text(j, i, "n/a", ha="center", va="center", fontsize=5.5, color="#999999")
+                continue
+            c, lab = cell[v]
+            ax.add_patch(plt.Rectangle((j - 0.48, i - 0.45), 0.96, 0.9, color=c, lw=0))
+            ax.text(j, i, lab, ha="center", va="center", fontsize=5.5,
+                    color="white" if v != "sntrup" else TEXT)
+    ax.set_xlim(-0.5, len(cols) - 0.5)
+    ax.set_ylim(len(targets) - 0.5, -0.5)
+    ax.set_xticks(range(len(cols)), cols, rotation=30, ha="right", fontsize=6.5, color=TEXT)
+    ax.set_yticks(range(len(targets)), [f"{d} {r}" for d, r in targets], fontsize=6.5, color=TEXT)
+    ax.tick_params(length=0)
+    for s in ax.spines.values():
+        s.set_visible(False)
+    ax.set_title("SSH key exchange negotiated by the distro's default client", fontsize=8, color=TEXT, loc="left")
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("features")
+    ap.add_argument("-o", "--outdir", default="paper/generated")
+    a = ap.parse_args()
+    rows = load(a.features)
+    os.makedirs(a.outdir, exist_ok=True)
+    n = numbers(rows)
+    write_numbers(n, os.path.join(a.outdir, "numbers.tex"))
+    fig_timeline(rows, os.path.join(a.outdir, "fig-timeline.pdf"))
+    fig_hardening(rows, os.path.join(a.outdir, "fig-hardening.pdf"))
+    for k, v in n.items():
+        print(f"{k}={v}")
+
+
+if __name__ == "__main__":
+    main()

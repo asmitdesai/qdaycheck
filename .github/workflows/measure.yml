@@ -115,6 +115,16 @@ jobs:
           merge-multiple: true
       - run: uv run python measure/aggregate.py results -o analysis
       - run: cat analysis/summary.md | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Paper numbers and figures
+        run: |
+          uv pip install matplotlib
+          uv run python measure/figures.py analysis/features.csv -o analysis/paper
+      - name: Print features.csv (artifact downloads are not reachable from every environment)
+        run: |
+          echo "===QD-FEATURES-BEGIN==="
+          gzip -9c analysis/features.csv | base64 -w 0
+          echo
+          echo "===QD-FEATURES-END==="
       - run: tar czf measure-results.tar.gz results analysis
       - uses: actions/upload-artifact@v4
         with:
