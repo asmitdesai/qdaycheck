@@ -1,0 +1,17 @@
+Post-quantum (PQ) hybrid key exchange is now the upstream default in OpenSSH (since 9.0) and
+OpenSSL (since 3.5). Prior measurements of PQ adoption look at the Internet from the outside, and
+so cannot tell whether a classical handshake comes from old software, a distribution's policy, or
+an administrator's hardening. We measure the problem from the host side. We build \tool, an
+open-source scanner that reads a host's SSH and TLS configuration, its cryptographic libraries,
+and its package-signing keys, and we run it inside \nImages Linux distribution images covering
+\nDistros distributions released between \nFirstYear and \nLastYear, \nApps application images,
+\nHardRuns hardened configurations, and macOS. For every image we record three independent views:
+the static scan, the running software's own answer (\texttt{sshd -T}, a real default-to-default
+handshake), and an external wire probe. We find that PQ is often \emph{capable but off}:
+\nSshOff of \nSshCapable images whose OpenSSH supports a PQ key exchange do not prefer it, and
+\nTlsOff of \nTlsCapable images with an ML-KEM-capable OpenSSL do not negotiate it, in most cases
+because of the system-wide crypto policy rather than the software. Popular hardening guides,
+including the DISA STIG, a CIS allow list and Mozilla's OpenSSH guidance, remove PQ key exchange in
+\nHardLost of \nHardRuns hardened configurations. Almost no distribution signs its packages with a
+PQ key. The static scan agrees with the running software in \nAccSshdPct\% (SSH) and \nAccTlsPct\%
+(TLS) of cases. We release the tool, the pipeline, and the dataset.

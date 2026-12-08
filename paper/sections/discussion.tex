@@ -1,0 +1,29 @@
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+\paragraph{Recommendations.} Distributions that use crypto policies can add ML-KEM key exchange
+to \texttt{DEFAULT} where their OpenSSH and OpenSSL support it, as EL10 did. Hardening guides
+should list \texttt{mlkem768x25519-sha256} first and prefer deny lists of known-weak algorithms
+over allow lists that freeze the algorithm set. Scanners and compliance tools should treat
+``PQ-capable but not offered'' as a finding.
+
+\paragraph{Containers versus hosts.} Container images are not full installations: we install the
+default packages, but cloud and VM images may ship extra configuration. \todo{Report the VM-image
+subset.}
+
+\paragraph{Current versus release-day state.} Our \emph{current} variant installs today's
+packages; old releases can gain features by update. We report release-day state where archives
+allow (\emph{ga}) and treat the two with equal weight.
+
+\paragraph{Defaults versus deployments.} We measure what a release or guide does by default, not
+what fraction of deployed hosts use it. \todo{Internet linkage, if Censys access is granted.}
+
+\paragraph{Failures.} CentOS 6 and 7 and Fedora 20 could not be provisioned from their vault
+mirrors, and one application image failed to start. \todo{fix or document.}
+
+\section{Conclusion}
+
+Upstream made post-quantum key exchange the default years ago, but distributions' crypto policies
+and widely used hardening guides switch it back off. Host-side measurement can see these layers,
+attribute each gap to the file that causes it, and do so with a static scanner whose predictions
+match the running software. We release \tool, the pipeline, and the data at \artifacturl.

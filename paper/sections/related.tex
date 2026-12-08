@@ -1,0 +1,20 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Internet-wide PQ measurement.} Recent scans measure PQ key exchange among Internet-facing SSH
+servers~\cite{bitsight-ssh} and other public services~\cite{tls-pq-scan} from the outside. They establish
+how much of the Internet negotiates PQ, but a classical answer cannot be attributed to a
+software version, policy, or hardening step. Our host-side view is complementary: it explains
+the causes those scans observe. \todo{Link: map the banner and KEXINIT fingerprints we observe
+per distribution release to Internet scan data (Censys) to estimate how much of the classical
+population each cause explains.}
+
+\paragraph{Host-side PQ readiness tools.} pqc-readiness~\cite{aclater} scans Linux hosts and
+emits a CBOM, and reports a 20-image OS matrix including the EL9 capable-but-off case. We extend
+this to \nImages images over \nFirstYear--\nLastYear with oracle and wire ground truth, macOS,
+applications, hardening guides, and signing keys, and we measure scanner accuracy.
+ssh-audit~\cite{sshaudit} and testssl.sh~\cite{testssl} audit a single live endpoint.
+\todo{CBOM tooling (IBM sonar-cryptography, CycloneDX), crypto-agility surveys.}
+
+\paragraph{Configuration and defaults.} \todo{Prior work on insecure defaults, crypto
+misconfiguration in containers, hardening benchmarks, and distribution patch lag.}

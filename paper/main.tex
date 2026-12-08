@@ -1,0 +1,55 @@
+% IMC 2027 Cycle 2 submission draft (double-blind).
+% Register by Mar 31 2027, submit by Apr 7 2027 at https://imc2027-cycle2.hotcrp.com
+% Limit: 13 pages of body; references and appendices do not count.
+\documentclass[sigconf,review,anonymous]{acmart}
+\settopmatter{printacmref=false}
+\setcopyright{none}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\acmConference[IMC '27]{ACM Internet Measurement Conference}{October 2027}{}
+\acmYear{2027}
+
+\usepackage{xspace}
+\usepackage{booktabs}
+\usepackage{multirow}
+
+% Double-blind: the tool keeps its public name only after acceptance.
+\newif\ifanon \anontrue
+\ifanon
+  \newcommand{\tool}{\textsc{PQScan}\xspace}
+  \newcommand{\artifacturl}{\url{https://anonymous.4open.science/r/TODO}}
+\else
+  \newcommand{\tool}{\textsf{qdaycheck}\xspace}
+  \newcommand{\artifacturl}{\url{https://github.com/asmitdesai/qdaycheck}}
+\fi
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\InputIfFileExists{generated/numbers.tex}{}{\input{numbers-placeholder}}
+
+\begin{document}
+
+\title{Capable but Off: Measuring the Default Post-Quantum Posture of Linux and macOS Hosts}
+
+\author{Anonymous Author(s)}
+\affiliation{\institution{Submission \#TODO}\country{}}
+
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+\maketitle
+
+\input{sections/intro}
+\input{sections/background}
+\input{sections/method}
+\input{sections/results}
+\input{sections/related}
+\input{sections/ethics}
+\input{sections/discussion}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}

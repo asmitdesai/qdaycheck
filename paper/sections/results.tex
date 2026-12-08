@@ -1,0 +1,135 @@
+\section{Results}
+\label{sec:results}
+
+\begin{figure*}[t]
+  \centering
+  \IfFileExists{generated/fig-timeline.pdf}{\includegraphics[width=\textwidth]{generated/fig-timeline.pdf}}{\fbox{figure pending}}
+  \caption{Default PQ posture of every distribution release (\emph{current} variant). Left: does
+  \texttt{sshd} prefer a PQ key exchange? Right: do the image's default TLS client and server
+  negotiate ML-KEM? Dashed lines mark OpenSSH 9.0 and OpenSSL~3.5/OpenSSH~10.0.}
+  \label{fig:timeline}
+\end{figure*}
+
+\subsection{Evolution and adoption delay (RQ1)}
+\label{sec:timeline}
+
+Figure~\ref{fig:timeline} shows every release. \todo{Narrate: Debian/Ubuntu/Alpine follow
+upstream within a release; RHEL family flips only at EL10; Amazon Linux 2023, SLE and Azure
+Linux still classical.}
+
+Table~\ref{tab:delay} gives the months between an upstream default and the first release of each
+distribution that has it. Alpine follows within a month; Ubuntu within one interim release
+(6~months); Debian needed 14~months for \texttt{sntrup761} but only 4 for ML-KEM. The
+RHEL family skipped \texttt{sntrup761} entirely (a deliberate decision,
+Red Hat bug 2335948) and adopted ML-KEM with EL10 one to two months after upstream.
+\todo{Replace \emph{current}-based delays with release-day (\emph{ga}/snapshot) data for
+Debian and Fedora; CentOS Stream~10 and Photon~5 currently show negative delays because they
+received ML-KEM by update.}
+
+\begin{table}[t]
+\small
+\caption{Months from an upstream default to the first release of each distribution that has it.
+\todo{regenerate from release-day data}}
+\label{tab:delay}
+\begin{tabular}{lrrr}
+\toprule
+distribution & sntrup761 & ML-KEM (SSH) & ML-KEM (TLS) \\
+\midrule
+Alpine        & 1  & 1  & 1  \\
+Ubuntu        & 6  & 6  & 6  \\
+Debian        & 14 & 4  & 4  \\
+Fedora        & 42 & 6  & 6  \\
+RHEL UBI      & 37 & 1  & 1  \\
+openSUSE Leap & 26 & -- & 6  \\
+Amazon Linux  & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Capable but off (RQ2)}
+\label{sec:capable}
+
+\nSshOff of \nSshCapable images whose OpenSSH supports a PQ key exchange do not make it the
+server's first preference, and \nTlsOff of \nTlsCapable images whose OpenSSL has ML-KEM do not
+negotiate it between their own default client and server.
+
+We attribute each case to the file that sets the effective list. \nSshOffPolicy SSH cases and
+\nTlsOffPolicy TLS cases come from the crypto-policy \texttt{DEFAULT} profile: Fedora 34--42,
+RHEL~9 and its rebuilds, CentOS Stream~9, Amazon Linux~2023, and SLE~15.6 ship an OpenSSH or
+OpenSSL that can do PQ but generate algorithm lists that leave it out. The rest are OpenSSH
+8.5--8.9, which supported \texttt{sntrup761} without preferring it (Ubuntu~22.04, Alpine~3.14--3.15,
+Arch 2021--22, Photon~4), and Azure Linux~3, whose OpenSSL build default omits ML-KEM.
+
+The policy finding matters because the fix is one command (\texttt{update-crypto-policies
+--set FUTURE} or a policy module) but the setting is invisible to administrators who never chose
+it. On RHEL~9 the result is worse than classical-by-default: its client cannot negotiate
+\texttt{sntrup761} at all, so it cannot benefit from a PQ-capable server either.
+
+\subsection{Hardening guides (RQ3)}
+\label{sec:hardening}
+
+\begin{figure}[t]
+  \centering
+  \IfFileExists{generated/fig-hardening.pdf}{\includegraphics[width=\columnwidth]{generated/fig-hardening.pdf}}{\fbox{figure pending}}
+  \caption{Key exchange negotiated by each distribution's default client after applying each
+  hardening profile, against the distribution's default.}
+  \label{fig:hardening}
+\end{figure}
+
+Figure~\ref{fig:hardening} shows the outcome for every target and profile. Hardening removes
+PQ key exchange that the distribution offered by default in \nHardLost of \nHardRuns cases.
+Three behaviours appear:
+\begin{itemize}
+  \item \textbf{Classical allow lists} (DISA STIG for Ubuntu 24.04, CIS allow list, Mozilla Modern)
+    predate PQ defaults and list only ECDH and Curve25519. They remove PQ on every target; the
+    STIG also moves to NIST curves.
+  \item \textbf{Pinned sntrup761} (dev-sec, ssh-audit) keeps PQ but excludes ML-KEM, so the
+    server stays on the older KEM, and RHEL-family clients that cannot speak
+    \texttt{sntrup761} fall back to Curve25519.
+  \item \textbf{Deny lists and policies} (CIS deny list, \texttt{FUTURE}) keep upstream's PQ
+    default. \texttt{FIPS} yields \texttt{mlkem768nistp256} on EL10 and Fedora~44, but classical
+    ECDH P-256 on EL9.
+\end{itemize}
+The same pattern holds for TLS: nginx configured with Mozilla's intermediate curve list
+(\texttt{X25519:prime256v1:secp384r1}) refuses ML-KEM although its OpenSSL~3.5 would offer it.
+\todo{Check current versions of each guide at data freeze; note which have since been updated.}
+
+\subsection{Applications and live servers}
+\label{sec:apps}
+
+\nAppsAnyPQ of \nApps application images carry at least one TLS stack that offers PQ by default,
+and in \nAppsAllPQ every stack with a known default does. \nAppsGo images contain Go binaries
+using \texttt{crypto/tls}; in \nAppsGoOff, a binary's embedded \texttt{GODEBUG} disables
+\texttt{X25519MLKEM768} (the Docker CLI \todo{confirm cause against Docker's December 2026 announcement}).
+Images whose only OpenSSL is older than 3.5 include ClickHouse, SonarQube, and the Hasura GraphQL
+engine.
+
+To check that a PQ-capable stack actually accepts PQ, we started 18 servers from their official
+images with a minimal TLS configuration and probed them. 15 accept ML-KEM; Envoy, Java~21, and
+nginx with Mozilla's curve list do not. Java~25 accepts ML-KEM.
+
+\subsection{macOS}
+\label{sec:macos}
+
+On macOS 26, URLSession negotiates \texttt{X25519MLKEM768}, while macOS 15 does not. Apple's
+\texttt{/usr/bin/curl} links LibreSSL~3.3.6 and stays classical even on macOS 26. Apple's OpenSSH
+10 supports ML-KEM \todo{stock consumer Mac: does sshd prefer it?}.
+
+\subsection{Package-signing keys}
+\label{sec:signing}
+
+Of \nSignImages images whose trusted package-signing keys we could read, \nSignRsaOnly trust
+only RSA keys, and \nSignPQ (RHEL UBI~10 and Rocky~10) trust a composite ML-DSA-87+Ed448 key
+in addition to RSA. No other distribution, including Fedora~44 and Debian testing, ships one.
+Package signatures are long-lived, so they are a natural early target for migration.
+
+\subsection{Scanner accuracy (RQ4)}
+\label{sec:accuracy}
+
+Because each image has oracle and wire ground truth, we can measure how often a file-only scan
+predicts the running behaviour. \tool's static prediction of whether \texttt{sshd} offers PQ
+matches \texttt{sshd -T} in \nAccSshdAgree of \nAccSshdTotal cases (\nAccSshdPct\%), and its
+prediction of the first TLS group matches the negotiated group in \nAccTlsAgree of \nAccTlsTotal
+cases (\nAccTlsPct\%). The oracle and the external probe agree in \nAccWireAgree of
+\nAccWireTotal cases. \todo{Explain each disagreement; run aclater/pqc-readiness on the same
+corpus for a head-to-head.}
