@@ -9,6 +9,7 @@
 \acmYear{2027}
 
 \usepackage{xspace}
+\xspaceaddexceptions{\%}
 \usepackage{booktabs}
 \usepackage{multirow}
 
@@ -26,6 +27,7 @@
 \InputIfFileExists{generated/numbers.tex}{}{\input{numbers-placeholder}}
 
 \begin{document}
+\sloppy
 
 \title{Capable but Off: Measuring the Default Post-Quantum Posture of Linux and macOS Hosts}
 

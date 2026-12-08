@@ -82,9 +82,9 @@ def numbers(rows) -> dict[str, object]:
     ok = [x for x in rows if x.get("status") == "ok"]
     n["Runs"] = len(rows)
     n["RunsOK"] = len(ok)
-    n["Images"] = len({x["id"] for x in rows if (x.get("kind") or "os") == "os"})
+    n["Images"] = len({x["id"] for x in rows if (x.get("kind") or "os") == "os" and x.get("variant") != "live"})
     n["Distros"] = len({x["distro"] for x in cur})
-    yrs = [x["released"][:4] for x in cur if x.get("released")]
+    yrs = [x["released"][:4] for x in cur if (x.get("released") or "")[:4].isdigit()]
     n["FirstYear"], n["LastYear"] = (min(yrs), max(yrs)) if yrs else ("?", "?")
 
     ss = Counter(ssh_state(x) for x in cur)
@@ -95,10 +95,10 @@ def numbers(rows) -> dict[str, object]:
     n["TlsCapable"] = ts["pq"] + ts["off"]
     n["TlsPQ"] = ts["pq"]
     n["TlsOff"] = ts["off"]
-    pol = [x for x in cur if ssh_state(x) == "off" and (x.get("o_crypto_policy") or "").startswith("DEFAULT")]
-    n["SshOffPolicy"] = len(pol)
-    tpol = [x for x in cur if tls_state(x) == "off" and (x.get("o_crypto_policy") or "").startswith("DEFAULT")]
-    n["TlsOffPolicy"] = len(tpol)
+    # root cause as attributed by aggregate.py from the file that sets the effective list
+    n["SshOffPolicy"] = sum(1 for x in cur if (x.get("ssh_off_cause") or "").startswith("crypto-policy"))
+    n["SshOffBuild"] = sum(1 for x in cur if "build default" in (x.get("ssh_off_cause") or ""))
+    n["TlsOffPolicy"] = sum(1 for x in cur if (x.get("tls_off_cause") or "").startswith("crypto-policy"))
 
     def agree(a, bk, pool):
         p = [(b(x.get(a)), b(x.get(bk))) for x in pool]
@@ -125,6 +125,7 @@ def numbers(rows) -> dict[str, object]:
     n["AppsGoOff"] = sum(1 for x in apps if (x.get("t_go_godebug_off") or "0") not in ("", "0"))
 
     n["HardRuns"] = len(hard)
+    n["HardFailed"] = sum(1 for x in rows if x.get("kind") == "hardening" and x.get("status") != "ok")
     base_neg = {
         (x["distro"], x["release"]): (x.get("o_ssh_negotiated") or "")
         for x in cur
@@ -142,7 +143,7 @@ def numbers(rows) -> dict[str, object]:
     n["HardLost"] = len(lost)
     n["HardProfiles"] = len({x.get("profile") for x in hard})
 
-    sk = [x for x in ok if x.get("sk_algs")]
+    sk = [x for x in cur if x.get("sk_algs")]
     n["SignImages"] = len(sk)
     n["SignRsaOnly"] = sum(1 for x in sk if b(x.get("sk_all_rsa")))
     n["SignPQ"] = sum(1 for x in sk if b(x.get("sk_any_pq")))
