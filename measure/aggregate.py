@@ -36,7 +36,9 @@ def tls_pq(group):
 
 
 def vkey(release: str):
-    return tuple(int(x) if x.isdigit() else x for x in re.split(r"[.-]", str(release)))
+    return tuple(
+        (0, int(x), "") if x.isdigit() else (1, 0, x) for x in re.split(r"[.-]", str(release))
+    )
 
 
 def row(r: dict) -> dict:
@@ -123,6 +125,43 @@ def row(r: dict) -> dict:
             "mac_curl_kex": o.get("apple_tls_curl_kex"),
         }
     )
+    sk = (r.get("signing_keys") or {}).get("summary") or {}
+    out.update(
+        {
+            "profile": t.get("profile"),
+            "sk_algs": " ".join(f"{k}x{v}" for k, v in (sk.get("algs") or {}).items()),
+            "sk_any_pq": sk.get("any_pq"),
+            "sk_all_rsa": sk.get("all_rsa"),
+        }
+    )
+    srcs = ((r.get("oracle") or {}).get("raw") or {}).get("kex-sources", "")
+    out["ssh_off_cause"] = None
+    out["tls_off_cause"] = None
+    if out["o_ssh_pq_capable"] and out["o_sshd_pq_first"] is False:
+        for line in srcs.splitlines():
+            path, _, val = line.partition(":")
+            if "kexalgorithms" not in val.lower():
+                continue
+            algs = val.split(None, 1)[1].split(",") if len(val.split(None, 1)) > 1 else []
+            if not any(facts.is_pq_kex(a.strip()) for a in algs[:1]):
+                out["ssh_off_cause"] = (
+                    f"crypto-policy {out['o_crypto_policy'] or '?'}"
+                    if "crypto-policies" in path
+                    else f"sshd config {path}"
+                )
+                break
+        out["ssh_off_cause"] = out["ssh_off_cause"] or "OpenSSH build default order"
+    if bool(out["o_tls_mlkem_capable"]) and out["o_tls_negotiated_pq"] is False:
+        for line in srcs.splitlines():
+            path, _, val = line.partition(":")
+            if re.search(r"^\s*(groups|curves)\s*=", val, re.I) and "mlkem" not in val.lower():
+                out["tls_off_cause"] = (
+                    f"crypto-policy {out['o_crypto_policy'] or '?'}"
+                    if "crypto-policies" in path
+                    else f"openssl config {path}"
+                )
+                break
+        out["tls_off_cause"] = out["tls_off_cause"] or "OpenSSL build or provider default"
     # The headline derived facts
     out["go_pq_off"] = " ".join(
         f"{x['path']}(go{x['version']},{x.get('module') or '?'})"
@@ -241,7 +280,7 @@ def summary(rows: list[dict]) -> str:
             1
             for x in apps
             if x["t_openssl_versions"]
-            and all(vkey(v) < (3, 5) for v in x["t_openssl_versions"].split())
+            and all(vkey(v) < vkey("3.5") for v in x["t_openssl_versions"].split())
         )
         out += [
             "## Application images (as published)",
@@ -270,11 +309,177 @@ def summary(rows: list[dict]) -> str:
             ]
             out += [f"| {x['id']} | {x['go_pq_off']} |" for x in off]
         out.append("")
+    out += lag_section(rows) + cause_section(rows) + hardening_section(rows) + signing_section(rows)
     bad = [x for x in rows if x["status"] != "ok"]
     if bad:
         out += ["## Failed runs", "", "| id | variant | status |", "|---|---|---|"]
         out += [f"| {x['id']} | {x['variant']} | {x['status']} |" for x in bad]
     return "\n".join(out) + "\n"
+
+
+# Upstream milestones the adoption delay is measured from (release months).
+UPSTREAM = [
+    ("ssh_pq_default", "OpenSSH 9.0 makes sntrup761x25519 the default", "2022-04"),
+    ("ssh_mlkem_default", "OpenSSH 10.0 makes mlkem768x25519 the default", "2025-04"),
+    ("tls_mlkem_default", "OpenSSL 3.5.0 offers X25519MLKEM768 by default", "2025-04"),
+]
+
+
+def months(a: str, b: str) -> int:
+    ya, ma = (int(x) for x in a.split("-")[:2])
+    yb, mb = (int(x) for x in b.split("-")[:2])
+    return (yb - ya) * 12 + (mb - ma)
+
+
+def lag_section(rows):
+    cur = [
+        x
+        for x in rows
+        if x["variant"] == "current"
+        and x["status"] == "ok"
+        and x["kind"] == "os"
+        and x["released"]
+        and re.match(r"\d{4}-\d{2}", str(x["released"]))
+        and x["distro"] != "arch"
+    ]
+    tests = {
+        "ssh_pq_default": lambda x: x["o_sshd_pq_first"] is True,
+        "ssh_mlkem_default": lambda x: (x["o_ssh_negotiated"] or "").startswith("mlkem"),
+        "tls_mlkem_default": lambda x: x["o_tls_negotiated_pq"] is True,
+    }
+    out = [
+        "## Adoption delay (months from upstream default to the first distro release that has it)",
+        "",
+        "Measured on today's packages, so an update that later turned a feature on in an old release counts for that release.",
+        "",
+        "| distro | " + " | ".join(t for _, t, _ in UPSTREAM) + " |",
+        "|---|" + "---|" * len(UPSTREAM),
+    ]
+    for d in sorted({x["distro"] for x in cur}):
+        rel = sorted(
+            (x for x in cur if x["distro"] == d), key=lambda x: (x["released"], vkey(x["release"]))
+        )
+        cells = []
+        for key, _, up in UPSTREAM:
+            first = next((x for x in rel if tests[key](x)), None)
+            if first is None:
+                cells.append("not yet")
+            else:
+                m = months(up, first["released"])
+                cells.append(f"{first['release']} ({first['released']}): {m:+d} mo")
+        out.append(f"| {d} | " + " | ".join(cells) + " |")
+    return out + [""]
+
+
+def cause_section(rows):
+    cur = [
+        x for x in rows if x["variant"] == "current" and x["status"] == "ok" and x["kind"] == "os"
+    ]
+    out = ["## Why post-quantum is off where the software supports it", ""]
+    for col, label in (
+        ("ssh_off_cause", "SSH (sshd does not prefer PQ)"),
+        ("tls_off_cause", "TLS (default endpoints do not negotiate ML-KEM)"),
+    ):
+        hits = [x for x in cur if x[col]]
+        out += [
+            f"### {label}: {len(hits)} images",
+            "",
+            "| distro | release | cause |",
+            "|---|---|---|",
+        ]
+        out += [
+            f"| {x['distro']} | {x['release']} | {x[col]} |"
+            for x in sorted(hits, key=lambda x: (x["distro"], vkey(x["release"])))
+        ]
+        out.append("")
+    return out
+
+
+def hardening_section(rows):
+    h = [x for x in rows if x["kind"] == "hardening"]
+    if not h:
+        return []
+    base = {
+        (x["distro"], x["release"]): x
+        for x in rows
+        if x["kind"] == "os" and x["variant"] == "current" and x["status"] == "ok"
+    }
+    out = [
+        "## Hardening guides applied to current releases",
+        "",
+        "| target | profile | status | sshd offers PQ | sshd first KEX | negotiated (default client) | baseline negotiated |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for x in sorted(h, key=lambda x: (x["profile"] or "", x["distro"], vkey(x["release"]))):
+        b = base.get((x["distro"], x["release"])) or {}
+        out.append(
+            f"| {x['distro']} {x['release']} | {x['profile']} | {x['status']} | {yn(x['o_sshd_pq'])} | {x['o_sshd_first_kex'] or '–'} "
+            f"| {x['o_ssh_negotiated'] or '–'} | {b.get('o_ssh_negotiated') or '–'} |"
+        )
+    ok = [x for x in h if x["status"] == "ok" and x["o_sshd_pq"] is not None]
+    lost = [
+        x
+        for x in ok
+        if not x["o_sshd_pq"] and (base.get((x["distro"], x["release"])) or {}).get("o_sshd_pq")
+    ]
+    out += [
+        "",
+        f"- {len(lost)} of {len(ok)} hardened configurations remove post-quantum key exchange that the distro offered by default.",
+        "",
+    ]
+    return out
+
+
+def signing_section(rows):
+    b = [
+        x
+        for x in rows
+        if x["kind"] == "os" and x["variant"] == "base" and x["status"] == "ok" and x["sk_algs"]
+    ]
+    if not b:
+        return []
+    latest = {}
+    for x in sorted(b, key=lambda x: (str(x["released"]), vkey(x["release"]))):
+        latest[x["distro"]] = x
+    out = [
+        "## Package signing keys trusted by the image",
+        "",
+        f"- {len(b)} images with readable keys; only RSA: {sum(1 for x in b if x['sk_all_rsa'])}; "
+        f"any post-quantum key: {sum(1 for x in b if x['sk_any_pq'])} ({', '.join(sorted(x['id'] for x in b if x['sk_any_pq'])) or 'none'})",
+        "",
+        "| distro (newest measured) | release | key algorithms (count) | PQ |",
+        "|---|---|---|---|",
+    ]
+    out += [
+        f"| {d} | {x['release']} | {x['sk_algs']} | {yn(x['sk_any_pq'])} |"
+        for d, x in sorted(latest.items())
+    ]
+    return out + [""]
+
+
+def live_section(lives):
+    if not lives:
+        return []
+    out = [
+        "## Live servers with a minimal TLS config",
+        "",
+        "| server | image digest | version | TLS | accepts ML-KEM | classical pick | note |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for x in sorted(lives, key=lambda x: x["id"]):
+        p = x.get("probe") or {}
+        ver = (x.get("server_version") or x.get("server_openssl_cli") or "").splitlines()[:1]
+        out.append(
+            f"| {x['id']} | {(x.get('digest') or '–').split('@')[-1][:19]} | {ver[0] if ver else '–'} | {p.get('version') or x['status']} "
+            f"| {yn(p.get('pq_supported'))} | {p.get('classical_group') or '–'} | {x.get('note') or ''} |"
+        )
+    n = [x for x in lives if (x.get("probe") or {}).get("tls")]
+    out += [
+        "",
+        f"- {sum(1 for x in n if x['probe'].get('pq_supported'))} of {len(n)} servers accept ML-KEM out of the box.",
+        "",
+    ]
+    return out
 
 
 def main():
@@ -287,19 +492,24 @@ def main():
         files += (
             glob.glob(os.path.join(p, "**", "*.json"), recursive=True) if os.path.isdir(p) else [p]
         )
-    rows = []
+    rows, lives = [], []
     for f in sorted(files):
         with open(f) as fh:
             r = json.load(fh)
         if r.get("schema") == "qdaycheck-measure/1":
             rows.append(row(r))
+        elif r.get("schema") == "qdaycheck-live/1":
+            lives.append(r)
     os.makedirs(a.outdir, exist_ok=True)
+    keys = list(dict.fromkeys(k for x in rows for k in x))
     with open(os.path.join(a.outdir, "features.csv"), "w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+        w = csv.DictWriter(fh, fieldnames=keys, restval="")
         w.writeheader()
         w.writerows(rows)
     with open(os.path.join(a.outdir, "summary.md"), "w") as fh:
-        fh.write(summary(rows))
+        fh.write(summary(rows) + "\n".join(live_section(lives)) + "\n")
+    with open(os.path.join(a.outdir, "live.json"), "w") as fh:
+        json.dump(lives, fh, indent=1)
     print(f"{len(rows)} rows -> {a.outdir}/features.csv, summary.md")
 
 

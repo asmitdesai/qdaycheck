@@ -1,0 +1,4 @@
+tls:
+  certificates:
+    - certFile: /c/cert.pem
+      keyFile: /c/key.pem

@@ -1,0 +1,8 @@
+{
+    auto_https disable_redirects
+    admin off
+}
+:8443 {
+    tls /c/cert.pem /c/key.pem
+    respond "ok"
+}

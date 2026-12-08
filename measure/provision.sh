@@ -92,3 +92,21 @@ pacman)
 none) true ;;
 *) echo "unknown family $FAMILY" >&2; exit 2 ;;
 esac
+
+# --- optional hardening (measure/hardening/profiles.yaml) -------------------
+rc=$?
+if [ $rc -eq 0 ] && [ -n "${QD_SSHD_KEX:-}" ]; then
+  mkdir -p /etc/ssh/sshd_config.d
+  printf '# qdaycheck measurement: hardening profile\nKexAlgorithms %s\n' "$QD_SSHD_KEX" \
+    > /etc/ssh/sshd_config.d/00-qdaycheck-hardening.conf
+  # Distros without an Include line get it prepended, as the guides instruct.
+  grep -qi '^[[:space:]]*Include[[:space:]].*sshd_config.d' /etc/ssh/sshd_config 2>/dev/null \
+    || sed -i '1i Include /etc/ssh/sshd_config.d/*.conf' /etc/ssh/sshd_config
+  echo "QD-FALLBACK: hardening sshd KexAlgorithms applied"
+fi
+if [ $rc -eq 0 ] && [ -n "${QD_CRYPTO_POLICY:-}" ]; then
+  command -v update-crypto-policies >/dev/null 2>&1 || dnf -y install crypto-policies-scripts
+  update-crypto-policies --set "$QD_CRYPTO_POLICY" && echo "QD-FALLBACK: crypto-policy $QD_CRYPTO_POLICY" || rc=1
+fi
+exit $rc
+

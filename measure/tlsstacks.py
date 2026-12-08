@@ -141,14 +141,14 @@ def scan_root(root: str) -> dict:
                     continue
                 m = re.search(r'^JAVA_VERSION="([^"]+)"', txt, re.M)
                 if m:
-                    major = vt(m.group(1))[:1] or (0,)
                     add(
                         {
                             "kind": "java",
                             "version": m.group(1),
                             "path": relp,
-                            # JDK hybrid ML-KEM TLS is not on by default in released LTS JDKs
-                            "pq_default": False if major[0] < 27 else None,
+                            # depends on the JDK release and on jdk.tls.namedGroups;
+                            # measured by measure/liveapps.py rather than assumed
+                            "pq_default": None,
                         }
                     )
                 continue

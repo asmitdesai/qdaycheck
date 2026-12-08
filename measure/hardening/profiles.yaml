@@ -1,0 +1,42 @@
+# SSH hardening profiles as published, applied verbatim to a freshly
+# provisioned image to see what each one does to post-quantum key exchange.
+# `sshd_kex` is written to /etc/ssh/sshd_config.d/00-qdaycheck-hardening.conf
+# (first value wins in sshd); `crypto_policy` runs update-crypto-policies --set.
+# Sources fetched 2026-12-08.
+profiles:
+  - id: stig-ubuntu2404
+    title: DISA STIG Canonical Ubuntu 24.04 LTS, UBTU-24-100840 (V-270669)
+    source: https://www.stigviewer.com/stigs/canonical_ubuntu_2404_lts/2026-05-14/finding/V-270669
+    sshd_kex: ecdh-sha2-nistp521,ecdh-sha2-nistp384,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group14-sha256
+  - id: cis-allowlist
+    title: CIS Distribution Independent Linux v2.0.0, 5.2.15 (allow list)
+    source: https://tenable.com/audits/items/CIS_Distribution_Independent_Linux_Server_L1_v2.0.0.audit:82a18a1b38f6fa7e942aaa2838074a18
+    sshd_kex: curve25519-sha256,curve25519-sha256@libssh.org,diffie-hellman-group14-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,ecdh-sha2-nistp521,ecdh-sha2-nistp384,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256
+  - id: cis-denylist
+    title: CIS Debian Linux 12 v1.1.0, 5.1.12 (deny list)
+    source: https://tenable.com/audits/items/CIS_Debian_Linux_12_v1.1.0_L1_Server.audit:0a8baa6fe621c20b386f08566b9e7aa1
+    sshd_kex: -diffie-hellman-group1-sha1,diffie-hellman-group14-sha1,diffie-hellman-group-exchange-sha1
+  - id: mozilla-modern
+    title: Mozilla OpenSSH guidelines, Modern (OpenSSH 6.7+)
+    source: https://infosec.mozilla.org/guidelines/openssh
+    sshd_kex: curve25519-sha256@libssh.org,ecdh-sha2-nistp521,ecdh-sha2-nistp384,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256
+  - id: devsec-ansible
+    title: dev-sec ansible-collection-hardening ssh_hardening, ssh_kex_85_default (OpenSSH 8.5+)
+    source: https://github.com/dev-sec/ansible-collection-hardening/blob/master/roles/ssh_hardening/vars/main.yml
+    sshd_kex: sntrup761x25519-sha512@openssh.com,curve25519-sha256@libssh.org,diffie-hellman-group-exchange-sha256
+  - id: ssh-audit-ubuntu2404
+    title: ssh-audit hardening guide, Ubuntu 24.04 server (rev. 2024-10-01)
+    source: https://www.ssh-audit.com/hardening_guides.html
+    families: [apt]   # gss-* names exist only in Debian/Ubuntu's GSSAPI patch
+    sshd_kex: sntrup761x25519-sha512@openssh.com,gss-curve25519-sha256-,curve25519-sha256,curve25519-sha256@libssh.org,diffie-hellman-group18-sha512,diffie-hellman-group-exchange-sha256,gss-group16-sha512-,diffie-hellman-group16-sha512
+  - id: policy-future
+    title: RHEL/Fedora crypto-policies FUTURE
+    source: https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/security_hardening/using-system-wide-cryptographic-policies
+    families: [dnf]
+    crypto_policy: FUTURE
+  - id: policy-fips
+    title: RHEL/Fedora crypto-policies FIPS (what the RHEL STIG requires)
+    source: https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/security_hardening/using-system-wide-cryptographic-policies
+    families: [dnf]
+    crypto_policy: FIPS
+targets: [ubuntu-24.04, ubuntu-26.04, debian-13, fedora-44, rocky-9, rocky-10, almalinux-10]

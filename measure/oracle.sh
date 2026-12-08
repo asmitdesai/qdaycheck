@@ -25,6 +25,11 @@ sec hostkeys; for f in /etc/ssh/ssh_host_*_key.pub; do [ -f "$f" ] && cut -d' ' 
 sec ssh-keygen-default
 rm -f /tmp/qdk /tmp/qdk.pub
 ssh-keygen -q -N '' -f /tmp/qdk </dev/null >/dev/null 2>&1 && cut -d' ' -f1 /tmp/qdk.pub
+sec kex-sources
+# Every file that sets key exchange or TLS groups, for root-cause analysis.
+grep -rHi '^[[:space:]]*kexalgorithms' /etc/ssh/ /etc/crypto-policies/back-ends/ 2>/dev/null
+grep -rHi '^[[:space:]]*\(groups\|curves\)[[:space:]]*=' /etc/ssl/ /etc/pki/tls/ /etc/crypto-policies/back-ends/ /usr/lib/ssl/ 2>/dev/null
+ls -l /etc/crypto-policies/back-ends/opensshserver.config /etc/crypto-policies/back-ends/opensslcnf.config 2>/dev/null
 sec sshd-T; "$SSHD" -T 2>&1
 sec ssh-G; ssh -G localhost 2>&1
 sec ssh-Q-kex; ssh -Q kex 2>&1

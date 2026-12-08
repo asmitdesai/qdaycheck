@@ -46,6 +46,7 @@ from qdaycheck.host import Host
 from qdaycheck.image import _safe_members
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import signkeys  # noqa: E402
 import tlsstacks  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -245,6 +246,10 @@ class Job:
         env = []
         if self.e.get("arch_archive_date"):
             env = ["-e", f"ARCH_ARCHIVE_DATE={self.e['arch_archive_date']}"]
+        if self.e.get("harden_sshd_kex"):
+            env += ["-e", f"QD_SSHD_KEX={self.e['harden_sshd_kex']}"]
+        if self.e.get("crypto_policy"):
+            env += ["-e", f"QD_CRYPTO_POLICY={self.e['crypto_policy']}"]
         argv = (
             ["docker", "run", "--name", self.cname, "--platform", self.platform]
             + env
@@ -279,6 +284,7 @@ class Job:
                 Host(root=root, live=False), name_hint=self.key, image=self.result.get("image")
             )
             self.result["tls_stacks"] = tlsstacks.scan_root(root)
+            self.result["signing_keys"] = signkeys.scan_root(root)
             report["facts"].pop("certs", None)  # large and identical across a family; keep summary
             self.result["static"] = report
         finally:

@@ -1,0 +1,26 @@
+# Popular servers started with the smallest TLS config their docs show: a
+# certificate and a port, nothing about groups or curves. What they then
+# negotiate is the out-of-the-box post-quantum posture. Files under files/
+# are mounted at /qd; the test certificate at /c (cert.pem, key.pem,
+# combined.pem, keystore.p12 with password "changeit").
+servers:
+  - {id: nginx, image: "nginx:latest", port: 8443, mounts: {nginx.conf: /etc/nginx/conf.d/qd.conf}}
+  - {id: nginx-mozilla-intermediate, image: "nginx:latest", port: 8443, mounts: {nginx-mozilla.conf: /etc/nginx/conf.d/qd.conf},
+     note: "adds ssl_ecdh_curve X25519:prime256v1:secp384r1 from Mozilla Server Side TLS 5.x (https://wiki.mozilla.org/Security/Server_Side_TLS)"}
+  - {id: openresty, image: "openresty/openresty:latest", port: 8443, mounts: {nginx.conf: /etc/nginx/conf.d/qd.conf}}
+  - {id: httpd, image: "httpd:latest", port: 8443, mounts: {httpd.conf: /qd/httpd.conf}, cmd: [httpd, -DFOREGROUND, -f, /qd/httpd.conf]}
+  - {id: haproxy, image: "haproxy:latest", port: 8443, mounts: {haproxy.cfg: /usr/local/etc/haproxy/haproxy.cfg}}
+  - {id: caddy, image: "caddy:latest", port: 8443, mounts: {Caddyfile: /qd/Caddyfile}, cmd: [caddy, run, --config, /qd/Caddyfile, --adapter, caddyfile]}
+  - {id: traefik, image: "traefik:latest", port: 8443, cmd: ["--entrypoints.websecure.address=:8443", "--entrypoints.websecure.http.tls=true", "--providers.file.directory=/qd", "--api.insecure=false"], mounts: {traefik-dynamic.yml: /qd/dynamic.yml}}
+  - {id: envoy, image: "envoyproxy/envoy:distroless-v1.36-latest", port: 8443, mounts: {envoy.yaml: /qd/envoy.yaml}, cmd: [-c, /qd/envoy.yaml]}
+  - {id: redis, image: "redis:latest", port: 6380, cmd: [redis-server, --port, "0", --tls-port, "6380", --tls-cert-file, /c/cert.pem, --tls-key-file, /c/key.pem, --tls-auth-clients, "no"]}
+  - {id: valkey, image: "valkey/valkey:latest", port: 6380, cmd: [valkey-server, --port, "0", --tls-port, "6380", --tls-cert-file, /c/cert.pem, --tls-key-file, /c/key.pem, --tls-auth-clients, "no"]}
+  - {id: mosquitto, image: "eclipse-mosquitto:latest", port: 8883, mounts: {mosquitto.conf: /mosquitto/config/mosquitto.conf}}
+  - {id: vault-dev-tls, image: "hashicorp/vault:latest", port: 8200, cmd: [vault, server, -dev, -dev-tls, "-dev-listen-address=0.0.0.0:8200"], env: {SKIP_SETCAP: "1"}}
+  - {id: node, image: "node:lts-slim", port: 8443, mounts: {server.js: /qd/server.js}, cmd: [node, /qd/server.js]}
+  - {id: python, image: "python:slim", port: 8443, mounts: {server.py: /qd/server.py}, cmd: [python, /qd/server.py]}
+  - {id: go-stdlib, image: "golang:latest", port: 8443, mounts: {main.go: /qd/main.go}, cmd: [go, run, /qd/main.go], startup: 120}
+  - {id: java-temurin, image: "eclipse-temurin:latest", port: 8443, mounts: {Srv.java: /qd/Srv.java}, cmd: [java, /qd/Srv.java], startup: 90, version_cmd: [java, -version]}
+  - {id: java-temurin-21, image: "eclipse-temurin:21", port: 8443, mounts: {Srv.java: /qd/Srv.java}, cmd: [java, /qd/Srv.java], startup: 90, version_cmd: [java, -version]}
+  # amazoncorretto:latest is still Java 8, which cannot launch a source file; use the newest LTS tag
+  - {id: java-corretto-25, image: "amazoncorretto:25", port: 8443, mounts: {Srv.java: /qd/Srv.java}, cmd: [java, /qd/Srv.java], startup: 90, version_cmd: [java, -version]}
