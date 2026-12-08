@@ -142,6 +142,8 @@ def row(r: dict) -> dict:
             path, _, val = line.partition(":")
             if "kexalgorithms" not in val.lower():
                 continue
+            if "opensshserver" not in path and "/etc/ssh/sshd_config" not in path:
+                continue  # client and libssh back-ends do not decide what sshd offers
             algs = val.split(None, 1)[1].split(",") if len(val.split(None, 1)) > 1 else []
             if not any(facts.is_pq_kex(a.strip()) for a in algs[:1]):
                 out["ssh_off_cause"] = (
@@ -154,6 +156,8 @@ def row(r: dict) -> dict:
     if bool(out["o_tls_mlkem_capable"]) and out["o_tls_negotiated_pq"] is False:
         for line in srcs.splitlines():
             path, _, val = line.partition(":")
+            if "openssl" not in path:
+                continue
             if re.search(r"^\s*(groups|curves)\s*=", val, re.I) and "mlkem" not in val.lower():
                 out["tls_off_cause"] = (
                     f"crypto-policy {out['o_crypto_policy'] or '?'}"
