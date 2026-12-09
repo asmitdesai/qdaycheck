@@ -313,7 +313,7 @@ def summary(rows: list[dict]) -> str:
             ]
             out += [f"| {x['id']} | {x['go_pq_off']} |" for x in off]
         out.append("")
-    out += lag_section(rows) + cause_section(rows) + hardening_section(rows) + signing_section(rows)
+    out += lag_section(rows) + lag_section(rows, "ga") + cause_section(rows) + hardening_section(rows) + signing_section(rows)
     bad = [x for x in rows if x["status"] != "ok"]
     if bad:
         out += ["## Failed runs", "", "| id | variant | status |", "|---|---|---|"]
@@ -335,11 +335,11 @@ def months(a: str, b: str) -> int:
     return (yb - ya) * 12 + (mb - ma)
 
 
-def lag_section(rows):
+def lag_section(rows, variant="current"):
     cur = [
         x
         for x in rows
-        if x["variant"] == "current"
+        if x["variant"] == variant
         and x["status"] == "ok"
         and x["kind"] == "os"
         and x["released"]
@@ -351,10 +351,17 @@ def lag_section(rows):
         "ssh_mlkem_default": lambda x: (x["o_ssh_negotiated"] or "").startswith("mlkem"),
         "tls_mlkem_default": lambda x: x["o_tls_negotiated_pq"] is True,
     }
+    if not cur:
+        return []
+    note = (
+        "Measured on today's packages, so an update that later turned a feature on in an old release counts for that release."
+        if variant == "current"
+        else "Measured on release-day packages (Ubuntu release pocket, Debian snapshot archive, Fedora GA repo): what the release shipped."
+    )
     out = [
-        "## Adoption delay (months from upstream default to the first distro release that has it)",
+        f"## Adoption delay (months from upstream default to the first distro release that has it), variant `{variant}`",
         "",
-        "Measured on today's packages, so an update that later turned a feature on in an old release counts for that release.",
+        note,
         "",
         "| distro | " + " | ".join(t for _, t, _ in UPSTREAM) + " |",
         "|---|" + "---|" * len(UPSTREAM),

@@ -18,30 +18,28 @@ upstream within a release; RHEL family flips only at EL10; Amazon Linux 2023, SL
 Linux still classical.}
 
 Table~\ref{tab:delay} gives the months between an upstream default and the first release of each
-distribution that has it. Alpine follows within a month; Ubuntu within one interim release
-(6~months); Debian needed 14~months for \texttt{sntrup761} but only 4 for ML-KEM. The
-RHEL family skipped \texttt{sntrup761} entirely (a deliberate decision,
-Red Hat bug 2335948) and adopted ML-KEM with EL10 one to two months after upstream.
-\todo{Replace \emph{current}-based delays with release-day (\emph{ga}/snapshot) data for
-Debian and Fedora; CentOS Stream~10 and Photon~5 currently show negative delays because they
-received ML-KEM by update.}
+distribution that uses it. For Ubuntu, Debian, and Fedora we reconstruct release-day state
+(the Ubuntu release pocket, snapshot.debian.org on the day after release, and Fedora's GA
+repository, with every installed package synced down to it); the release-day and today's-package
+delays agree for all three. Alpine follows within a month and Ubuntu within one interim release
+(6~months). Debian needed 14~months for \texttt{sntrup761} but only 4 for ML-KEM. The RHEL
+family never made \texttt{sntrup761} the default (a deliberate decision, Red Hat bug 2335948) and
+adopted ML-KEM with EL10, one to two months after upstream. CentOS Stream~10 and Photon~5 received
+ML-KEM by update. \todo{Release-day state for the RHEL family and SUSE needs dated images or
+vault snapshots.}
 
 \begin{table}[t]
 \small
-\caption{Months from an upstream default to the first release of each distribution that has it.
-\todo{regenerate from release-day data}}
+\caption{Months from an upstream default (OpenSSH 9.0, Apr 2022; OpenSSH 10.0 and OpenSSL 3.5,
+Apr 2025) to the first release of each distribution that negotiates it by default. Release-day
+packages where we can reconstruct them; $^\dagger$: today's packages. ``upd.'': the feature
+reached an older release through an update. ``--'': not yet.}
 \label{tab:delay}
 \begin{tabular}{lrrr}
 \toprule
-distribution & sntrup761 & ML-KEM (SSH) & ML-KEM (TLS) \\
+distribution & PQ in SSH & ML-KEM in SSH & ML-KEM in TLS \\
 \midrule
-Alpine        & 1  & 1  & 1  \\
-Ubuntu        & 6  & 6  & 6  \\
-Debian        & 14 & 4  & 4  \\
-Fedora        & 42 & 6  & 6  \\
-RHEL UBI      & 37 & 1  & 1  \\
-openSUSE Leap & 26 & -- & 6  \\
-Amazon Linux  & -- & -- & -- \\
+\IfFileExists{generated/tab-delay.tex}{\input{generated/tab-delay.tex}}{\multicolumn{4}{c}{pending} \\}
 \bottomrule
 \end{tabular}
 \end{table}
