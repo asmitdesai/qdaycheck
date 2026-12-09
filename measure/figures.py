@@ -101,6 +101,9 @@ def os_rows(rows, variant="current", platform="linux/amd64"):
     ]
 
 
+HELD_OUT = {"ssg-fips", "ssg-cis-ubuntu2204", "ssg-cis-ubuntu2404", "ssg-cis-debian13", "ssg-stig-ordered",
+            "konstruktoid", "devsec-chef"}
+
 QUESTIONS = {
     "Sshd": ("b_sshd_pq", "o_sshd_pq"),
     "SshdFirst": ("b_sshd_pq_first", "o_sshd_pq_first"),
@@ -206,8 +209,20 @@ def numbers(all_rows) -> dict[str, object]:
     # pqc-readiness also ran; each question is scored on the runs where the oracle answered it
     ev = eval_rows(ok)
     n["EvalRuns"] = len(ev)
-    a, t = agree("o_sshd_pq", "w_ssh_pq", ok)
+    a, t = agree("o_sshd_pq", "w_ssh_pq", ev)
     n["AccWireAgree"], n["AccWireTotal"] = a, t
+    fams = _profile_families()
+    evh = [x for x in ev if x.get("kind") == "hardening"]
+    n["EvalOs"] = len(ev) - len(evh)
+    n["EvalHard"] = len(evh)
+    n["EvalHardCross"] = sum(1 for x in evh if fams.get(x.get("profile")) and x.get("family") not in fams[x.get("profile")])
+    # held out: hardening profiles added after the last scanner change (commit 89d9073 vs aa77a60)
+    held = [x for x in evh if x.get("profile") in HELD_OUT]
+    n["HeldRuns"] = len(held)
+    for key in ("Sshd", "Tls"):
+        t = [x for x in held if b(x.get(QUESTIONS[key][1])) is not None]
+        n[f"Held{key}Total"] = len(t)
+        n[f"Held{key}Agree"] = sum(tool_verdict(x, key) == b(x.get(QUESTIONS[key][1])) for x in t)
     h2h = ev
     n["PqrRuns"] = len(h2h)
     bv = sorted({x.get("b_version") for x in h2h if x.get("b_version")})

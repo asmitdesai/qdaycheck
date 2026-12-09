@@ -105,7 +105,9 @@ which yields a true historical series. In total the corpus has \nImages images. 
 
 \begin{table}[t]
 \small
-\caption{Distribution corpus. Variants: b = base, c = current, g = release day.}
+\caption{Distribution corpus. Variants: b = base, c = current, g = release day (not for
+Debian~7 and Fedora~25, whose archives failed). CentOS~6 and~7 and Fedora~20 count in the total but
+could not be provisioned and have no results.}
 \label{tab:corpus}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{lrll}
@@ -202,7 +204,10 @@ published ports.
 The pipeline runs on GitHub Actions in 12 parallel shards, each a fresh Ubuntu virtual machine
 with Docker; Docker Hub images are pulled through a registry mirror. A full run of all \nRuns
 image--variant pairs (distribution, application, hardening, and macOS) takes about 30 minutes, and
-\nRunsOK complete. Every result records the
+\nRunsOK complete. The total includes all \nHardRunsAll hardening runs: we also applied every
+profile to every target, and the \nEvalHardCross runs of a profile on an OS family it does not
+target are excluded from \S\ref{sec:hardening} but kept for scanner evaluation
+(\S\ref{sec:accuracy}). Every result records the
 image digest, provisioning log, any archive fallback used, and all raw tool output. Release-day
 state is reconstructed from archives with fixed dates, so it does not drift; the \emph{current}
 variant does, so the dataset we report is pinned to one full run, whose date and image digests the

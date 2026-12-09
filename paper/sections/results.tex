@@ -306,7 +306,7 @@ Photon's \texttt{yum} is a front end to \texttt{tdnf}.}
 
 \paragraph{Package managers follow the system default.} The package manager's offer matched the
 default OpenSSL handshake in all \nClPkgAgree of \nClPkgAgreeTotal images with both
-(Table~\ref{tab:clients}): \texttt{apt}, \texttt{dnf}, \texttt{yum}, \texttt{zypper}, and
+(Table~\ref{tab:clients}): \texttt{apt}, \texttt{dnf}, \texttt{tdnf}, \texttt{zypper}, and
 \texttt{apk} link the system TLS library and inherit its configuration, crypto policy included.
 The consequence of RQ2 therefore reaches beyond \texttt{sshd}: on RHEL~9, its rebuilds, and
 Amazon Linux~2023, package downloads, \texttt{curl}, and Python's \texttt{urllib} all offer
@@ -377,11 +377,13 @@ machine that trusts the key.
 \label{sec:accuracy}
 
 Because every image has oracle ground truth, we can measure how often a file-only scan predicts the
-running behaviour. We use one evaluation set throughout: the \nEvalRuns distribution and hardening
-runs (amd64, completed) on which both file-only scanners ran. Each question is scored on the runs
+running behaviour. We use one evaluation set throughout: the \nEvalRuns completed amd64 runs on
+which both file-only scanners ran, \nEvalOs distribution runs and all \nEvalHard hardening runs.
+The latter include the \nEvalHardCross cross-family runs excluded from \S\ref{sec:hardening}:
+a scanner should be right about any configuration, deployed as intended or not. Each question is scored on the runs
 where the oracle answered it: \nPqrSshdTruth for \texttt{sshd} and \nPqrTlsTruth for TLS (images
 without \texttt{sshd} or \texttt{openssl} have no oracle answer). The oracle and the external
-probe agreed on \texttt{sshd}'s offer in all \nAccWireTotal runs where both answered.
+probe agreed on \texttt{sshd}'s offer in all \nAccWireTotal of these runs.
 
 \paragraph{What the SSH number tests.} \texttt{sshd -T} reads the same files the static scanner
 reads, so for SSH the comparison mostly tests the scanner's parser and its table of built-in
@@ -403,10 +405,17 @@ offer \texttt{sntrup761}; the oracle showed that 8.9 offers it after the classic
 configuration continues the \texttt{Groups} value on the next line with a backslash, which the parser
 did not join. Because the fixes were informed by this corpus, we report the first-run figures as
 the scanner's accuracy. With both fixed, it agrees with the oracle on every run of the evaluation
-set (Table~\ref{tab:h2h}), which shows that the errors were systematic rather than random. On
-\nToolTlsNoLib old images the static scan finds no OpenSSL library (EL7 and EL8-era library naming);
-it then reports no ML-KEM-capable library, a ``not PQ'' verdict that is correct but rests on a
-missed detection, and we count it as a verdict rather than an abstention.
+set (Table~\ref{tab:h2h}). These fixes were informed by the same images, so this second figure is
+in-sample. Seven of the hardening profiles (\nHeldRuns runs) were added after the last change to the
+scanner, and no change followed them: on these held-out runs the static \texttt{sshd} verdict
+matched the oracle in \nHeldSshdAgree of \nHeldSshdTotal. A third bug produced no disagreement and so was invisible to this comparison:
+on 31 EL7/EL8-era, Fedora, openSUSE, and Photon runs the static scan found no OpenSSL at all,
+because Red Hat and SUSE builds insert a tag (\texttt{FIPS}) into the library's version string and
+Photon's 1.0.2 release letters run past \texttt{z}. The scanner then reported no ML-KEM-capable
+library, which was right only because these versions cannot do ML-KEM. We fixed the version
+parser and re-ran those images; the scanner now detects the library in all of them, and the
+numbers in Table~\ref{tab:h2h} are from that re-run. Agreement with ground truth, in other words,
+bounds a scanner's errors only where they change a verdict.
 
 \paragraph{Head-to-head with pqc-readiness.} We ran pqc-readiness~\cite{aclater} (v\nPqrVersion)
 in its offline mode on the same root filesystems and scored it the same way. Where it gives a

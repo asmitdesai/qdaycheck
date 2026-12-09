@@ -81,8 +81,8 @@ equally; they describe what each release ships, not how many hosts run it (\S\re
   \item \textbf{Ground truth keeps static scanning honest.} A version-only rule mislabels every
     capable-but-off case. Two file-only scanners, \tool and pqc-readiness~\cite{aclater}, get those
     cases right where they give a verdict; \tool's first run disagreed with the running software in
-    5 of 240 SSH and 1 of 198 TLS cases, all traced to two parser bugs that the ground truth exposed
-    (\S\ref{sec:accuracy}).
+    5 of 240 SSH and 1 of 198 TLS cases, all traced to two parser bugs that the ground truth exposed; a third, latent detection bug
+    changed no verdict and was found by inspection (\S\ref{sec:accuracy}).
 \end{itemize}
 
 \paragraph{Contributions.} (1) A reproducible measurement pipeline and dataset of the default PQ
@@ -94,5 +94,5 @@ measurement of what a host's own clients, including its package manager, offer; 
 evaluation of file-only scanning against that ground truth, with a version-only baseline and a
 second scanner. The instrument, \tool, is an open-source scanner for Linux and macOS with
 CycloneDX CBOM output; its scanning approach is close to pqc-readiness's, and we release it so
-that the measurement can be reproduced and extended. We have reported our findings to several of the affected
-distributions and guide maintainers and are reporting the rest before publication (\S\ref{sec:ethics}).
+that the measurement can be reproduced and extended. We have filed notices with four of the affected projects
+and are notifying the other five before publication (\S\ref{sec:ethics}).
