@@ -182,7 +182,7 @@ def fig_timeline(rows, path):
                 ax.scatter(xs, ys, s=18 if sty["marker"] != "x" else 14, linewidths=1.0 if sty["marker"] == "x" else 0.6,
                            edgecolors="white" if sty["marker"] != "x" else None, zorder=3, **sty)
         ax.set_title(title, fontsize=8, color=TEXT, loc="left")
-        for yr, lab in ((2022.25, "OpenSSH 9.0"), (2025.25, "OpenSSL 3.5 / OpenSSH 10.0")):
+        for yr, _lab in ((2022.25, "OpenSSH 9.0"), (2025.25, "OpenSSL 3.5 / OpenSSH 10.0")):
             if title.startswith("SSH") or yr > 2025:
                 ax.axvline(yr, color="#888888", lw=0.6, ls=(0, (2, 2)), zorder=1)
         ax.grid(axis="x", color=GRID, lw=0.5)
@@ -193,8 +193,8 @@ def fig_timeline(rows, path):
         ax.set_xlabel("release date", fontsize=7, color=TEXT)
     axes[0].set_yticks(range(len(distros)), distros)
     axes[0].invert_yaxis()
-    h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="lower center", ncol=3, fontsize=7, frameon=False, bbox_to_anchor=(0.5, -0.01))
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=3, fontsize=7, frameon=False, bbox_to_anchor=(0.5, -0.01))
     fig.tight_layout(rect=(0, 0.05, 1, 1))
     fig.savefig(path)
     plt.close(fig)

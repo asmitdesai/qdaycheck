@@ -141,63 +141,77 @@ images:
   family: apt
   released: 2013-05
   codename: wheezy
+  snapshot_date: '20130505'  # day after release; ga = snapshot.debian.org on this date
   variants:
   - base
   - current
+  - ga
 - distro: debian
   release: '8'
   image: debian/eol:jessie
   family: apt
   released: 2015-04
   codename: jessie
+  snapshot_date: '20150427'  # day after release; ga = snapshot.debian.org on this date
   variants:
   - base
   - current
+  - ga
 - distro: debian
   release: '9'
   image: debian:stretch
   family: apt
   released: 2017-06
   codename: stretch
+  snapshot_date: '20170618'  # day after release; ga = snapshot.debian.org on this date
   variants:
   - base
   - current
+  - ga
 - distro: debian
   release: '10'
   image: debian:buster
   family: apt
   released: 2019-07
   codename: buster
+  snapshot_date: '20190707'  # day after release; ga = snapshot.debian.org on this date
   variants:
   - base
   - current
+  - ga
 - distro: debian
   release: '11'
   image: debian:bullseye
   family: apt
   released: 2021-08
   codename: bullseye
+  snapshot_date: '20210815'  # day after release; ga = snapshot.debian.org on this date
   variants:
   - base
   - current
+  - ga
 - distro: debian
   release: '12'
   image: debian:bookworm
   family: apt
   released: 2023-06
   codename: bookworm
+  snapshot_date: '20230611'  # day after release; ga = snapshot.debian.org on this date
   variants:
   - base
   - current
+  - ga
 - distro: debian
   release: '13'
   image: debian:trixie
   family: apt
   released: 2025-08
   codename: trixie
+  snapshot_date: '20250810'  # day after release; ga = snapshot.debian.org on this date
   variants:
   - base
   - current
+  - ga
 - distro: debian
   release: testing
   image: debian:testing

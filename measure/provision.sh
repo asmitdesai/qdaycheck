@@ -5,7 +5,9 @@
 #
 # usage: provision.sh <family> <pocket>
 #   family: apt | dnf | yum | apk | zypper | pacman | tdnf
-#   pocket: current (all updates) | ga (apt only: release pocket, no updates)
+#   pocket: current (all updates) | ga (release-day state: Ubuntu release pocket,
+#           Debian snapshot.debian.org at QD_SNAPSHOT_DATE, Fedora GA repo; every
+#           installed package is downgraded to that state where possible)
 #
 # End-of-life releases are retried against the distribution's archive mirror.
 # Every fallback that was used is printed as "QD-FALLBACK: ..." so the run log
@@ -45,6 +47,26 @@ apt_ga_only() {
   done
 }
 
+apt_pin_downgrade() {
+  # Packages already in the image come from later updates; pin the release-day
+  # source above everything and downgrade, so libraries match the release too.
+  # Best effort: if a downgrade is impossible the run says so and goes on.
+  mkdir -p /etc/apt/preferences.d
+  printf 'Package: *\nPin: %s\nPin-Priority: 1001\n' "$1" > /etc/apt/preferences.d/00-qdaycheck-ga
+  { apt-get $APTOPT update || { apt_fix_eol; apt-get $APTOPT update; }; } && apt-get $APTOPT -y --allow-downgrades dist-upgrade \
+    || log "ga downgrade failed; image packages newer than release day"
+}
+
+debian_snapshot() {
+  # Debian has no separate release pocket: use the archive as it was on release day.
+  CODENAME=$(sed -n 's/^VERSION_CODENAME=//p' /etc/os-release)
+  [ -n "$CODENAME" ] || CODENAME=$(sed -n 's/^VERSION=.*(\(.*\)).*/\1/p' /etc/os-release)
+  rm -f /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources
+  echo "deb [trusted=yes] http://snapshot.debian.org/archive/debian/${QD_SNAPSHOT_DATE}T120000Z/ $CODENAME main" > /etc/apt/sources.list
+  log "debian snapshot $QD_SNAPSHOT_DATE $CODENAME"
+  apt_pin_downgrade "origin snapshot.debian.org"
+}
+
 apt_install() {
   export DEBIAN_FRONTEND=noninteractive
   APTOPT="-o Acquire::Check-Valid-Until=false -o Acquire::AllowInsecureRepositories=true -o APT::Get::AllowUnauthenticated=true -o Acquire::Retries=3"
@@ -53,13 +75,30 @@ apt_install() {
 
 case "$FAMILY" in
 apt)
-  [ "$POCKET" = ga ] && apt_ga_only
-  apt_install || { apt_fix_eol; apt_install; } ;;
+  export DEBIAN_FRONTEND=noninteractive
+  APTOPT="-o Acquire::Check-Valid-Until=false -o Acquire::AllowInsecureRepositories=true -o APT::Get::AllowUnauthenticated=true -o Acquire::Retries=3"
+  if [ "$POCKET" = ga ] && [ -n "${QD_SNAPSHOT_DATE:-}" ]; then
+    debian_snapshot
+    apt_install
+  else
+    if [ "$POCKET" = ga ]; then
+      apt_ga_only
+      CODENAME=$(sed -n 's/^VERSION_CODENAME=//p' /etc/os-release)
+      apt_pin_downgrade "release n=$CODENAME"
+    fi
+    apt_install || { apt_fix_eol; apt_install; }
+  fi ;;
 dnf|yum)
   PM=yum; command -v dnf >/dev/null 2>&1 && PM=dnf
   pkgs="openssh-server openssh-clients openssl ca-certificates"
   [ -d /usr/share/crypto-policies ] || [ -f /etc/fedora-release ] && pkgs="$pkgs crypto-policies"
-  $PM -y install $pkgs || {
+  DNFOPT=""
+  if [ "$POCKET" = ga ]; then
+    # release-day state: the GA repo only, with installed packages synced down to it
+    DNFOPT="--disablerepo=updates*"
+    $PM -y $DNFOPT distro-sync || log "ga distro-sync failed"
+  fi
+  $PM -y $DNFOPT install $pkgs || {
     # Fedora EOL -> archives; CentOS EOL -> vault
     # CentOS vault keeps only full point releases (6.10, 7.9.2009, 8.5.2111)
     CVER=$(sed -n 's/^CentOS[^0-9]*\([0-9][0-9.]*\).*/\1/p' /etc/redhat-release 2>/dev/null)
@@ -72,7 +111,8 @@ dnf|yum)
         -e 's|^#\?baseurl=https\?://mirror\.centos\.org|baseurl=https://vault.centos.org|' "$f"
     done
     log "dnf/yum eol archive mirror"
-    $PM -y install $pkgs
+    [ "$POCKET" = ga ] && { $PM -y $DNFOPT distro-sync || log "ga distro-sync failed"; }
+    $PM -y $DNFOPT install $pkgs
   } ;;
 tdnf)
   tdnf -y install openssh-server openssh-clients openssl ca-certificates ;;

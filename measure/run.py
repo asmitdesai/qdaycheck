@@ -91,7 +91,11 @@ def load_corpus(path: str) -> list[dict]:
 
 def variants_for(entry: dict, wanted: list[str]) -> list[str]:
     v = entry.get("variants") or (
-        ["base", "current", "ga"] if entry.get("family") == "apt" else ["base", "current"]
+        # ga = release-day packages: Ubuntu release pocket, Fedora GA repo (EL has no
+        # separate updates repo, so ga would equal current there)
+        ["base", "current", "ga"]
+        if entry.get("family") == "apt" or (entry.get("distro") == "fedora" and entry.get("released") != "rolling")
+        else ["base", "current"]
     )
     return [x for x in v if x in wanted]
 
@@ -248,6 +252,8 @@ class Job:
             env = ["-e", f"ARCH_ARCHIVE_DATE={self.e['arch_archive_date']}"]
         if self.e.get("harden_sshd_kex"):
             env += ["-e", f"QD_SSHD_KEX={self.e['harden_sshd_kex']}"]
+        if self.variant == "ga" and self.e.get("snapshot_date"):
+            env += ["-e", f"QD_SNAPSHOT_DATE={self.e['snapshot_date']}"]
         if self.e.get("crypto_policy"):
             env += ["-e", f"QD_CRYPTO_POLICY={self.e['crypto_policy']}"]
         argv = (
