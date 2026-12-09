@@ -4,8 +4,10 @@ severity: low
 category: signature
 why: >-
   RSA, ECDSA and Ed25519 signatures can be forged by a large quantum
-  computer. OpenSSH has no post-quantum host or user keys yet, so there is
-  nothing to change today; this counts once per host.
-fix: No action yet. Keep the inventory and rotate these keys when OpenSSH ships post-quantum signatures.
+  computer. OpenSSH 10.4 added experimental, off-by-default ML-DSA-44+Ed25519
+  composite keys (an IETF draft), so for most hosts there is nothing to change
+  today; this counts once per host.
+fix: Keep the inventory. Plan to rotate to mldsa44-ed25519 keys (ssh-keygen -t mldsa44-ed25519, OpenSSH 10.4+) once the algorithm is out of draft and your clients support it.
 references:
   - https://www.openssh.org/pq.html
+  - https://datatracker.ietf.org/doc/draft-miller-sshm-mldsa44-ed25519-composite-sigs/

@@ -111,9 +111,27 @@ nginx with Mozilla's curve list do not. Java~25 accepts ML-KEM.
 \subsection{macOS}
 \label{sec:macos}
 
-On macOS 26, URLSession negotiates \texttt{X25519MLKEM768}, while macOS 15 does not. Apple's
-\texttt{/usr/bin/curl} links LibreSSL~3.3.6 and stays classical even on macOS 26. Apple's OpenSSH
-10 supports ML-KEM \todo{stock consumer Mac: does sshd prefer it?}.
+macOS has no container images, so we scan live machines using only Apple's own binaries: GitHub's
+macOS~15 and~26 runners, and a stock consumer Mac (Apple silicon, macOS~27.2.1, OpenSSH~10.5p1).
+The runners ship a customised \texttt{sshd\_config} that puts \texttt{ecdh-sha2-nistp256}
+first, so we take SSH defaults from the consumer Mac only.
+
+\paragraph{SSH is post-quantum by default.} On the stock Mac, \texttt{sshd -T} lists
+\texttt{mlkem768x25519-sha256} first, the default client and server negotiate it, and our wire
+probe sees it offered first. Apple's OpenSSH also supports the experimental
+\texttt{ssh-mldsa44-ed25519} composite signature (OpenSSH~10.4) and lists a host-key path for it,
+but generates no such key, so the server offers only classical host keys.
+
+\paragraph{Two TLS clients on one machine disagree.} URLSession negotiates
+\texttt{X25519MLKEM768} on macOS~26 and~27 but not on macOS~15. Apple's \texttt{/usr/bin/curl},
+linked against LibreSSL~3.3.6, negotiates plain \texttt{X25519} on every version we measured.
+Scripts and tools that shell out to the system \texttt{curl} therefore stay classical on a
+machine whose native apps are already post-quantum.
+
+\paragraph{A caveat for static scanning.} On the consumer Mac, the \texttt{openssl} first in
+\texttt{PATH} was a third-party package manager's OpenSSL~3.0, not Apple's LibreSSL. A static scan
+that trusts \texttt{PATH} reports the toolchain the user installed, which is correct for that
+user's tools but not for the operating system. Our pipeline records both views; \todo{make \tool report Apple's system TLS stack separately from \texttt{PATH}.}
 
 \subsection{Package-signing keys}
 \label{sec:signing}

@@ -113,7 +113,7 @@ jobs:
           pattern: results-*
           path: results
           merge-multiple: true
-      - run: uv run python measure/aggregate.py results -o analysis
+      - run: uv run python measure/aggregate.py results measure/data -o analysis
       - run: cat analysis/summary.md | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Paper numbers and figures
         run: |

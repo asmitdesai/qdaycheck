@@ -41,8 +41,7 @@ and deny-list recommendations, Mozilla's OpenSSH guidelines, the dev-sec Ansible
 ssh-audit's Ubuntu~24.04 guide, and the crypto-policy \texttt{FUTURE} and \texttt{FIPS} profiles.
 Each profile is encoded from its published source (Appendix~\ref{app:profiles}).
 
-\paragraph{macOS.} We scan macOS 15 and 26 using only Apple's own binaries \todo{plus a stock
-consumer Mac; CI runners ship a customised \texttt{sshd\_config}}.
+\paragraph{macOS.} We scan GitHub's macOS~15 and~26 runners and a stock consumer Mac (macOS~27.2.1) using only Apple's own binaries (\S\ref{sec:macos}).
 
 \subsection{Variants}
 

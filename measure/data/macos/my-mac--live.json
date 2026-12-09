@@ -1,0 +1,518 @@
+{
+ "schema": "qdaycheck-measure/1",
+ "id": "my-mac",
+ "variant": "live",
+ "target": {
+  "distro": "macos",
+  "release": "27.2.1",
+  "released": null,
+  "family": "macos",
+  "kind": "os",
+  "machine": "arm64"
+ },
+ "platform": "darwin/arm64",
+ "tool": {
+  "qdaycheck": "0.2.0.dev0"
+ },
+ "started_at": "2026-12-09T02:12:54Z",
+ "status": "ok",
+ "static": {
+  "schema": "1",
+  "tool": {
+   "name": "qdaycheck",
+   "version": "0.2.0.dev0"
+  },
+  "host": {
+   "platform": "macos",
+   "os": "macOS 27.2.1",
+   "os_id": "macos",
+   "os_version": "27.2.1",
+   "hostname": "host-6341357ae1",
+   "scanned_at": "2026-12-09T02:12:54Z",
+   "mode": "live",
+   "image": null,
+   "ran_as_root": true,
+   "versions": {
+    "openssh": "10.5p1",
+    "openssh_server": "10.5p1",
+    "openssl": "3.0.17",
+    "openssl_flavor": "openssl"
+   },
+   "redacted": true
+  },
+  "score": {
+   "value": 94,
+   "band": "Ready",
+   "counts": {
+    "high": 0,
+    "medium": 0,
+    "low": 2,
+    "info": 2
+   }
+  },
+  "signature_exposure": 8,
+  "inventory": [
+   {
+    "kind": "library",
+    "name": "openssh-client",
+    "version": "10.5p1",
+    "source": "ssh -V"
+   },
+   {
+    "kind": "library",
+    "name": "openssh-server",
+    "version": "10.5p1",
+    "source": "sshd -V"
+   },
+   {
+    "kind": "library",
+    "name": "openssl",
+    "version": "3.0.17",
+    "source": "openssl version"
+   },
+   {
+    "kind": "ssh_kex",
+    "role": "server",
+    "algorithms": [
+     "mlkem768x25519-sha256",
+     "sntrup761x25519-sha512",
+     "sntrup761x25519-sha512@openssh.com",
+     "curve25519-sha256",
+     "curve25519-sha256@libssh.org",
+     "ecdh-sha2-nistp256",
+     "ecdh-sha2-nistp384",
+     "ecdh-sha2-nistp521"
+    ],
+    "source": "sshd -T",
+    "confidence": "exact"
+   },
+   {
+    "kind": "ssh_kex",
+    "role": "client",
+    "algorithms": [
+     "mlkem768x25519-sha256",
+     "sntrup761x25519-sha512",
+     "sntrup761x25519-sha512@openssh.com",
+     "curve25519-sha256",
+     "curve25519-sha256@libssh.org",
+     "ecdh-sha2-nistp256",
+     "ecdh-sha2-nistp384",
+     "ecdh-sha2-nistp521",
+     "diffie-hellman-group-exchange-sha256",
+     "diffie-hellman-group16-sha512",
+     "diffie-hellman-group18-sha512",
+     "diffie-hellman-group14-sha256"
+    ],
+    "source": "ssh -G qdaycheck.invalid",
+    "confidence": "exact"
+   },
+   {
+    "kind": "tls_groups",
+    "groups": [
+     "X25519",
+     "secp256r1",
+     "X448",
+     "secp521r1",
+     "secp384r1",
+     "ffdhe2048",
+     "ffdhe3072",
+     "ffdhe4096",
+     "ffdhe6144",
+     "ffdhe8192"
+    ],
+    "source": "/Users/USER/anaconda3/ssl/openssl.cnf",
+    "confidence": "default"
+   },
+   {
+    "kind": "certificate",
+    "path": "keychain:System",
+    "source": "keychain:System",
+    "subject": "redacted",
+    "issuer": "redacted",
+    "serial": "redacted",
+    "sans": [],
+    "not_before": "2021-03-08T11:54:20Z",
+    "not_after": "2041-03-03T11:54:20Z",
+    "key_algorithm": "rsa",
+    "key_bits": 2048,
+    "curve": null,
+    "signature_hash": "sha256",
+    "signature_oid": "1.2.840.113549.1.1.11",
+    "is_ca": false,
+    "self_signed": true,
+    "quantum_vulnerable": true,
+    "os_managed": true
+   },
+   {
+    "kind": "certificate",
+    "path": "keychain:System",
+    "source": "keychain:System",
+    "subject": "redacted",
+    "issuer": "redacted",
+    "serial": "redacted",
+    "sans": [],
+    "not_before": "2021-03-08T11:54:21Z",
+    "not_after": "2041-03-03T11:54:21Z",
+    "key_algorithm": "rsa",
+    "key_bits": 2048,
+    "curve": null,
+    "signature_hash": "sha256",
+    "signature_oid": "1.2.840.113549.1.1.11",
+    "is_ca": false,
+    "self_signed": true,
+    "quantum_vulnerable": true,
+    "os_managed": true
+   },
+   {
+    "kind": "trust_store",
+    "source": "keychain:SystemRootCertificates",
+    "count": 151,
+    "by_key": {
+     "rsa-4096": 66,
+     "ecdsa-secp384r1": 42,
+     "rsa-2048": 39,
+     "ecdsa-secp256r1": 3,
+     "ecdsa-secp521r1": 1
+    },
+    "quantum_vulnerable": 151,
+    "valid_past_cutoff": 131
+   },
+   {
+    "kind": "ssh_host_key",
+    "path": "/etc/ssh/ssh_host_ecdsa_key.pub",
+    "line": 1,
+    "algorithm": "ecdsa",
+    "key_type": "ecdsa-sha2-nistp256",
+    "bits": 256,
+    "quantum_vulnerable": true,
+    "is_cert": false
+   },
+   {
+    "kind": "ssh_host_key",
+    "path": "/etc/ssh/ssh_host_ed25519_key.pub",
+    "line": 1,
+    "algorithm": "ed25519",
+    "key_type": "ssh-ed25519",
+    "bits": 256,
+    "quantum_vulnerable": true,
+    "is_cert": false
+   },
+   {
+    "kind": "ssh_host_key",
+    "path": "/etc/ssh/ssh_host_rsa_key.pub",
+    "line": 1,
+    "algorithm": "rsa",
+    "key_type": "ssh-rsa",
+    "bits": 3072,
+    "quantum_vulnerable": true,
+    "is_cert": false
+   }
+  ],
+  "findings": [
+   {
+    "id": "CERT-SIG-001",
+    "severity": "low",
+    "category": "signature",
+    "title": "Certificates use signatures that quantum computers can forge",
+    "evidence": {
+     "source": "certificates",
+     "value": "2 certificates",
+     "count": 2
+    },
+    "why": "RSA and ECDSA certificate signatures can be forged by a large quantum computer. Public CAs don't issue post-quantum certificates yet, so there is nothing to change today; this counts once per host.",
+    "fix": "No action yet. Keep the inventory and reissue when your CA offers ML-DSA or hybrid certificates.",
+    "confidence": "exact",
+    "references": [
+     "https://csrc.nist.gov/pubs/fips/204/final"
+    ]
+   },
+   {
+    "id": "SSH-SIG-001",
+    "severity": "low",
+    "category": "signature",
+    "title": "SSH keys use signatures that quantum computers can forge",
+    "evidence": {
+     "source": "key files",
+     "value": "6 quantum-vulnerable keys (user keys removed before publishing)",
+     "count": 6
+    },
+    "why": "RSA, ECDSA and Ed25519 signatures can be forged by a large quantum computer. OpenSSH has no post-quantum host or user keys yet, so there is nothing to change today; this counts once per host.",
+    "fix": "No action yet. Keep the inventory and rotate these keys when OpenSSH ships post-quantum signatures.",
+    "confidence": "exact",
+    "references": [
+     "https://www.openssh.org/pq.html"
+    ]
+   },
+   {
+    "id": "SSH-INV-001",
+    "severity": "info",
+    "category": "inventory",
+    "title": "SSH key inventory",
+    "evidence": {
+     "source": "key files",
+     "value": "6 SSH keys inventoried (user keys removed before publishing)",
+     "count": 6
+    },
+    "why": "Every SSH key found, with its type, size, path and fingerprint. This feeds the CBOM.",
+    "fix": "Nothing to fix. Use the inventory to plan key rotation.",
+    "confidence": "exact",
+    "references": []
+   },
+   {
+    "id": "TRUST-INV-001",
+    "severity": "info",
+    "category": "inventory",
+    "title": "System trust store inventory",
+    "evidence": {
+     "source": "keychain:SystemRootCertificates",
+     "value": "151 trusted roots (66 rsa-4096, 42 ecdsa-secp384r1, 39 rsa-2048, 3 ecdsa-secp256r1); 151 quantum-vulnerable",
+     "count": 151
+    },
+    "why": "Root certificates the system trusts, counted by key type. This feeds the CBOM.",
+    "fix": "Nothing to fix. Trust stores change with OS updates as CAs add post-quantum roots.",
+    "confidence": "exact",
+    "references": []
+   }
+  ],
+  "facts": {
+   "platform": "macos",
+   "os_version": "27.2.1",
+   "ssh": {
+    "client": {
+     "present": true,
+     "version": "10.5p1",
+     "version_source": "ssh -V"
+    },
+    "server": {
+     "present": true,
+     "version": "10.5p1",
+     "version_source": "sshd -V"
+    },
+    "server_config": {
+     "source": "sshd -T",
+     "confidence": "exact",
+     "kex": [
+      "mlkem768x25519-sha256",
+      "sntrup761x25519-sha512",
+      "sntrup761x25519-sha512@openssh.com",
+      "curve25519-sha256",
+      "curve25519-sha256@libssh.org",
+      "ecdh-sha2-nistp256",
+      "ecdh-sha2-nistp384",
+      "ecdh-sha2-nistp521"
+     ],
+     "hostkeys": [
+      "/etc/ssh/ssh_host_rsa_key",
+      "/etc/ssh/ssh_host_ecdsa_key",
+      "/etc/ssh/ssh_host_ed25519_key",
+      "/etc/ssh/ssh_host_mldsa44_ed25519_key"
+     ],
+     "files": [],
+     "kex_set_in_config": null
+    },
+    "client_config": {
+     "source": "ssh -G qdaycheck.invalid",
+     "confidence": "exact",
+     "kex": [
+      "mlkem768x25519-sha256",
+      "sntrup761x25519-sha512",
+      "sntrup761x25519-sha512@openssh.com",
+      "curve25519-sha256",
+      "curve25519-sha256@libssh.org",
+      "ecdh-sha2-nistp256",
+      "ecdh-sha2-nistp384",
+      "ecdh-sha2-nistp521",
+      "diffie-hellman-group-exchange-sha256",
+      "diffie-hellman-group16-sha512",
+      "diffie-hellman-group18-sha512",
+      "diffie-hellman-group14-sha256"
+     ],
+     "warnweakcrypto": "yes",
+     "files": [],
+     "kex_set_in_config": null
+    },
+    "keys": [
+     {
+      "path": "/etc/ssh/ssh_host_ecdsa_key.pub",
+      "line": 1,
+      "key_type": "ecdsa-sha2-nistp256",
+      "algorithm": "ecdsa",
+      "bits": 256,
+      "comment": "",
+      "is_cert": false,
+      "quantum_vulnerable": true,
+      "role": "host_key"
+     },
+     {
+      "path": "/etc/ssh/ssh_host_ed25519_key.pub",
+      "line": 1,
+      "key_type": "ssh-ed25519",
+      "algorithm": "ed25519",
+      "bits": 256,
+      "comment": "",
+      "is_cert": false,
+      "quantum_vulnerable": true,
+      "role": "host_key"
+     },
+     {
+      "path": "/etc/ssh/ssh_host_rsa_key.pub",
+      "line": 1,
+      "key_type": "ssh-rsa",
+      "algorithm": "rsa",
+      "bits": 3072,
+      "comment": "",
+      "is_cert": false,
+      "quantum_vulnerable": true,
+      "role": "host_key"
+     }
+    ]
+   },
+   "openssl": {
+    "flavor": "openssl",
+    "version": "3.0.17",
+    "source": "openssl version",
+    "openssldir": "/Users/USER/anaconda3/ssl",
+    "tls": {
+     "config": "/Users/USER/anaconda3/ssl/openssl.cnf",
+     "files": [
+      "/Users/USER/anaconda3/ssl/openssl.cnf"
+     ],
+     "groups": [
+      "X25519",
+      "secp256r1",
+      "X448",
+      "secp521r1",
+      "secp384r1",
+      "ffdhe2048",
+      "ffdhe3072",
+      "ffdhe4096",
+      "ffdhe6144",
+      "ffdhe8192"
+     ],
+     "groups_set_in_config": null,
+     "section": null,
+     "min_protocol": null
+    }
+   },
+   "tls_probe": null
+  }
+ },
+ "oracle": {
+  "complete": true,
+  "summary": {
+   "openssh": "10.5p1",
+   "openssl": "3.3.6",
+   "openssl_flavor": "libressl",
+   "crypto_policy": null,
+   "sshd_kex": [
+    "mlkem768x25519-sha256",
+    "sntrup761x25519-sha512",
+    "sntrup761x25519-sha512@openssh.com",
+    "curve25519-sha256",
+    "curve25519-sha256@libssh.org",
+    "ecdh-sha2-nistp256",
+    "ecdh-sha2-nistp384",
+    "ecdh-sha2-nistp521"
+   ],
+   "ssh_kex": [
+    "mlkem768x25519-sha256",
+    "sntrup761x25519-sha512",
+    "sntrup761x25519-sha512@openssh.com",
+    "curve25519-sha256",
+    "curve25519-sha256@libssh.org",
+    "ecdh-sha2-nistp256",
+    "ecdh-sha2-nistp384",
+    "ecdh-sha2-nistp521",
+    "diffie-hellman-group-exchange-sha256",
+    "diffie-hellman-group16-sha512",
+    "diffie-hellman-group18-sha512",
+    "diffie-hellman-group14-sha256"
+   ],
+   "ssh_supported_kex": [
+    "diffie-hellman-group1-sha1",
+    "diffie-hellman-group14-sha1",
+    "diffie-hellman-group14-sha256",
+    "diffie-hellman-group16-sha512",
+    "diffie-hellman-group18-sha512",
+    "diffie-hellman-group-exchange-sha1",
+    "diffie-hellman-group-exchange-sha256",
+    "ecdh-sha2-nistp256",
+    "ecdh-sha2-nistp384",
+    "ecdh-sha2-nistp521",
+    "mlkem768nistp256-sha256",
+    "curve25519-sha256",
+    "curve25519-sha256@libssh.org",
+    "sntrup761x25519-sha512",
+    "sntrup761x25519-sha512@openssh.com",
+    "mlkem768x25519-sha256"
+   ],
+   "ssh_negotiated_kex": "mlkem768x25519-sha256",
+   "ssh_negotiated_hostkey": "ssh-ed25519",
+   "hostkeys": [
+    "ecdsa-sha2-nistp256",
+    "ssh-ed25519",
+    "ssh-mldsa44-ed25519@openssh.com",
+    "ssh-rsa"
+   ],
+   "ssh_keygen_default": "ssh-ed25519",
+   "openssl_has_mlkem": false,
+   "tls_negotiated_group": null,
+   "tls_negotiated_version": null,
+   "apple_tls_urlsession_kex": "X25519MLKEM768",
+   "apple_tls_curl_kex": "X25519"
+  },
+  "raw": {
+   "os-release": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131",
+   "uname-m": "arm64",
+   "ssh-V": "OpenSSH_10.5p1, LibreSSL 3.3.6",
+   "crypto-policy": "no crypto-policies",
+   "ssh-config-dropins": "/etc/ssh/ssh_config.d:\n\n/etc/ssh/sshd_config.d:\n100-macos.conf",
+   "openssl-version": "LibreSSL 3.3.6\nbuilt on: date not available\nplatform: information not available\noptions:  bn(64,64) rc4(ptr,int) des(idx,cisc,16,int) blowfish(idx) \ncompiler: information not available\nOPENSSLDIR: \"/private/etc/ssl\"",
+   "openssl-kem": "openssl:Error: 'list' is an invalid command.\n\nStandard commands\nasn1parse         ca                certhash          ciphers           \ncms               crl               crl2pkcs7         dgst              \ndh                dhparam           dsa               dsaparam          \nec                ecparam           enc               errstr            \ngendh             gendsa            genpkey           genrsa            \nnseq              ocsp              passwd            pkcs12            \npkcs7             pkcs8             pkey              pkeyparam         \npkeyutl           prime             rand              req               \nrsa               rsautl            s_client          s_server          \ns_time            sess_id           smime             speed             \nspkac             ts                verify            version           \nx509              \n\nMessage Digest commands (see the `dgst' command for more details)\ngost-mac          md4               md5               md_gost94         \nripemd160         sha1              sha224            sha256            \nsha384            sha512            sm3               sm3WithRSAEncryption\nstreebog256       streebog512       whirlpool         \n\nCipher commands (see the `enc' command for more details)\naes-128-cbc       aes-128-ecb       aes-192-cbc       aes-192-ecb       \naes-256-cbc       aes-256-ecb       base64            bf                \nbf-cbc            bf-cfb            bf-ecb            bf-ofb            \ncamellia-128-cbc  camellia-128-ecb  camellia-192-cbc  camellia-192-ecb  \ncamellia-256-cbc  camellia-256-ecb  cast              cast-cbc          \ncast5-cbc         cast5-cfb         cast5-ecb         cast5-ofb         \nchacha            des               des-cbc           des-cfb           \ndes-ecb           des-ede           des-ede-cbc       des-ede-cfb       \ndes-ede-ofb       des-ede3          des-ede3-cbc      des-ede3-cfb      \ndes-ede3-ofb      des-ofb           des3              desx              \nrc2               rc2-40-cbc        rc2-64-cbc        rc2-cbc           \nrc2-cfb           rc2-ecb           rc2-ofb           rc4               \nrc4-40            sm4               sm4-cbc           sm4-cfb           \nsm4-ecb           sm4-ofb",
+   "hostkeys": "ecdsa-sha2-nistp256\nssh-ed25519\nssh-mldsa44-ed25519@openssh.com\nssh-rsa",
+   "ssh-keygen-default": "ssh-ed25519",
+   "sshd-T": "Port 22\nAddressFamily any\nListenAddress 0.0.0.0:22\nListenAddress [::]:22\nUsePAM yes\nPAMServiceName sshd\nLoginGraceTime 120\nX11DisplayOffset 10\nMaxAuthTries 6\nMaxSessions 10\nClientAliveInterval 0\nClientAliveCountMax 3\nRequiredRSASize 1024\nStreamLocalBindMask 0177\nUnusedConnectionTimeout none\nPermitRootLogin prohibit-password\nIgnoreRhosts yes\nIgnoreUserKnownHosts no\nHostbasedAuthentication no\nHostbasedUsesNameFromPacketOnly no\nPubkeyAuthentication yes\nKerberosAuthentication no\nKerberosOrLocalPasswd yes\nKerberosTicketCleanup yes\nGSSAPIAuthentication no\nGSSAPICleanupCredentials yes\nGSSAPIDelegateCredentials yes\nGSSAPIStrictAcceptorCheck yes\nPasswordAuthentication yes\nKbdInteractiveAuthentication yes\nPrintMotd yes\nPrintLastLog yes\nX11Forwarding no\nX11UseLocalhost yes\nPermitTTY yes\nPermitUserRC yes\nStrictModes yes\nTCPKeepAlive yes\nPermitEmptyPasswords no\nCompression yes\nGatewayPorts no\nUseDNS no\nAllowTcpForwarding yes\nAllowAgentForwarding yes\nDisableForwarding no\nAllowStreamLocalForwarding yes\nStreamLocalBindUnlink no\nFingerprintHash SHA256\nExposeAuthInfo no\nRefuseConnection no\nAppleBaseSystem no\nPidFile /var/run/sshd.pid\nModuliFile /etc/ssh/moduli\nXAuthLocation /usr/X11R6/bin/xauth\nCiphers chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr\nMacs umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1\nBanner none\nForceCommand none\nChrootDirectory none\nTrustedUserCAKeys none\nSecurityKeyProvider internal\nAuthorizedPrincipalsFile none\nVersionAddendum none\nAuthorizedKeysCommand none\nAuthorizedKeysCommandUser none\nAuthorizedPrincipalsCommand none\nAuthorizedPrincipalsCommandUser none\nHostKeyAgent none\nKexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521\nCASignatureAlgorithms ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,webauthn-sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256\nHostbasedAcceptedAlgorithms ssh-ed25519-cert-v01@openssh.com,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521-cert-v01@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,webauthn-sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,webauthn-sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256\nHostKeyAlgorithms ssh-ed25519-cert-v01@openssh.com,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521-cert-v01@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,webauthn-sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,webauthn-sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256\nPubkeyAcceptedAlgorithms ssh-ed25519-cert-v01@openssh.com,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521-cert-v01@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,webauthn-sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,webauthn-sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256\nSshdSessionPath /usr/libexec/sshd-session\nSshdAuthPath /usr/libexec/sshd-auth\nPerSourcePenaltyExemptList none\nLogLevel INFO\nSyslogFacility AUTH\nAuthorizedKeysFile .ssh/authorized_keys\nHostKey /etc/ssh/ssh_host_rsa_key\nHostKey /etc/ssh/ssh_host_ecdsa_key\nHostKey /etc/ssh/ssh_host_ed25519_key\nHostKey /etc/ssh/ssh_host_mldsa44_ed25519_key\nAcceptEnv LANG\nAcceptEnv LC_*\nAuthenticationMethods any\nChannelTimeout none\nSubsystem sftp /usr/libexec/sftp-server\nMaxStartups 10:30:100\nPerSourceMaxStartups none\nPerSourceNetBlockSize 32:128\nPermitTunnel no\nIPQoS ef cs0\nRekeyLimit 0 0\nPermitOpen any\nPermitListen any\nPermitUserEnvironment no\nPubkeyAuthOptions none\nPerSourcePenalties crash:90.000000 authfail:5.000000 noauth:1.000000 invaliduser:5.000000 grace-exceeded:10.000000 refuseconnection:10.000000 max:600.000000 min:15.000000 max-sources4:65536 max-sources6:65536 overflow:permissive overflow6:permissive",
+   "ssh-G": "host localhost\nuser root\nhostname localhost\nport 22\naddressfamily any\nbatchmode no\ncanonicalizefallbacklocal yes\ncanonicalizehostname false\ncheckhostip no\ncompression no\ncontrolmaster false\nenablesshkeysign no\nclearallforwardings no\nexitonforwardfailure no\nfingerprinthash SHA256\nforwardx11 no\nforwardx11trusted no\ngatewayports no\ngssapiauthentication no\ngssapidelegatecredentials no\nhashknownhosts no\nhostbasedauthentication no\nidentitiesonly no\nkbdinteractiveauthentication yes\nnohostauthenticationforlocalhost no\nnohostauthenticationforproxycommand no\npasswordauthentication yes\npermitlocalcommand no\nproxyusefdpass no\npubkeyauthentication true\nrequesttty auto\nsessiontype default\nstdinnull no\nforkafterauthentication no\nstreamlocalbindunlink no\nstricthostkeychecking ask\ntcpkeepalive yes\ntunnel false\nverifyhostkeydns false\nvisualhostkey no\nupdatehostkeys true\nenableescapecommandline no\nwarnweakcrypto yes\napplemultipath no\ncanonicalizemaxdots 1\nconnectionattempts 1\nforwardx11timeout 1200\nnumberofpasswordprompts 3\nserveralivecountmax 3\nserveraliveinterval 0\nrequiredrsasize 1024\nobscurekeystroketiming yes\nciphers chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr\nhostkeyalgorithms ssh-ed25519-cert-v01@openssh.com,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521-cert-v01@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,webauthn-sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,webauthn-sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256\nhostbasedacceptedalgorithms ssh-ed25519-cert-v01@openssh.com,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521-cert-v01@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,webauthn-sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,webauthn-sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256\nkexalgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256\ncasignaturealgorithms ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,webauthn-sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256\nloglevel INFO\nmacs umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1\nsecuritykeyprovider $SSH_SK_PROVIDER\npubkeyacceptedalgorithms ssh-ed25519-cert-v01@openssh.com,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521-cert-v01@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,webauthn-sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,webauthn-sk-ecdsa-sha2-nistp256@openssh.com,rsa-sha2-512,rsa-sha2-256\nxauthlocation /usr/X11R6/bin/xauth\ncanonicaldomains none\nglobalknownhostsfile /etc/ssh/ssh_known_hosts /etc/ssh/ssh_known_hosts2\nrevokedhostkeys none\nsendenv LANG\nsendenv LC_*\nlogverbose none\nchanneltimeout none\npermitremoteopen any\naddkeystoagent false\nforwardagent no\nconnecttimeout none\ntunneldevice any:any\ncanonicalizePermittedcnames none\ncontrolpersist no\nescapechar ~\nipqos ef cs0\nrekeylimit 0 0\nstreamlocalbindmask 0177\nsyslogfacility USER",
+   "ssh-Q-kex": "diffie-hellman-group1-sha1\ndiffie-hellman-group14-sha1\ndiffie-hellman-group14-sha256\ndiffie-hellman-group16-sha512\ndiffie-hellman-group18-sha512\ndiffie-hellman-group-exchange-sha1\ndiffie-hellman-group-exchange-sha256\necdh-sha2-nistp256\necdh-sha2-nistp384\necdh-sha2-nistp521\nmlkem768nistp256-sha256\ncurve25519-sha256\ncurve25519-sha256@libssh.org\nsntrup761x25519-sha512\nsntrup761x25519-sha512@openssh.com\nmlkem768x25519-sha256",
+   "ssh-negotiated": "debug1: Local version string SSH-2.0-OpenSSH_10.5\ndebug1: Remote protocol version 2.0, remote software version OpenSSH_10.5\ndebug1: kex: algorithm: mlkem768x25519-sha256\ndebug1: kex: host key algorithm: ssh-ed25519",
+   "tls-negotiated": "(n/a on macOS: see apple-tls)",
+   "apple-tls-urlsession": "http=http/2\ntls=TLSv1.3\nkex=X25519MLKEM768",
+   "apple-tls-curl": "http=http/2\ntls=TLSv1.3\nkex=X25519\ncurl 8.7.1 (x86_64-apple-darwin26.0) libcurl/8.7.1 (SecureTransport) LibreSSL/3.3.6 zlib/1.2.12 nghttp2/1.69.0",
+   "end": "QD-READY"
+  }
+ },
+ "wire": {
+  "ssh": {
+   "host": "127.0.0.1",
+   "port": 2222,
+   "ssh": true,
+   "banner": "SSH-2.0-OpenSSH_10.5",
+   "kex": [
+    "mlkem768x25519-sha256",
+    "sntrup761x25519-sha512",
+    "sntrup761x25519-sha512@openssh.com",
+    "curve25519-sha256",
+    "curve25519-sha256@libssh.org",
+    "ecdh-sha2-nistp256",
+    "ecdh-sha2-nistp384",
+    "ecdh-sha2-nistp521",
+    "ext-info-s",
+    "kex-strict-s-v00@openssh.com"
+   ],
+   "host_key": [
+    "rsa-sha2-512",
+    "rsa-sha2-256",
+    "ecdsa-sha2-nistp256",
+    "ssh-ed25519"
+   ],
+   "pq_offered": [
+    "mlkem768x25519-sha256",
+    "sntrup761x25519-sha512",
+    "sntrup761x25519-sha512@openssh.com"
+   ],
+   "pq_first": true,
+   "detail": null
+  }
+ },
+ "seconds": 26.0
+}

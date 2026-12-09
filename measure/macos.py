@@ -46,6 +46,14 @@ def main():
     summary["apple_tls_curl_kex"] = kex_from_trace(sections.get("apple-tls-curl"))
     report = scanner.scan(Host(root="/", live=True), name_hint=label)
     report["facts"].pop("certs", None)
+    # personal SSH keys and fingerprints can identify the owner (e.g. via GitHub's public keys)
+    report["inventory"] = [e for e in report.get("inventory", []) if e.get("kind") != "ssh_user_key"]
+    for e in report.get("inventory", []):
+        e.pop("fingerprint", None)
+    ssh = report.get("facts", {}).get("ssh", {})
+    ssh["keys"] = [k for k in ssh.get("keys", []) if k.get("role") != "user_key"]
+    for k in ssh["keys"]:
+        k.pop("fingerprint", None)
     report = redact(report)
     res = {
         "schema": "qdaycheck-measure/1",
@@ -73,6 +81,11 @@ def main():
         "seconds": round(time.time() - t0, 1),
     }
     subprocess.run(["pkill", "-f", "sshd -p 2222"], capture_output=True)
+    raw = res["oracle"]["raw"]
+    if "ssh-G" in raw:
+        raw["ssh-G"] = "\n".join(
+            ln for ln in raw["ssh-G"].splitlines() if not ln.startswith(("identityfile", "userknownhostsfile"))
+        )
     res = scrub_identity(res)
     os.makedirs(a.outdir, exist_ok=True)
     path = os.path.join(a.outdir, f"{res['id']}--live.json")
