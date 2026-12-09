@@ -60,13 +60,13 @@ it. On RHEL~9 the result is worse than classical-by-default: its client cannot n
 \subsection{Hardening guides (RQ3)}
 \label{sec:hardening}
 
-\begin{figure}[t]
+\begin{figure*}[t]
   \centering
-  \IfFileExists{generated/fig-hardening.pdf}{\includegraphics[width=\columnwidth]{generated/fig-hardening.pdf}}{\fbox{figure pending}}
+  \IfFileExists{generated/fig-hardening.pdf}{\includegraphics[width=0.8\textwidth]{generated/fig-hardening.pdf}}{\fbox{figure pending}}
   \caption{Key exchange negotiated by each distribution's default client after applying each
   hardening profile, against the distribution's default.}
   \label{fig:hardening}
-\end{figure}
+\end{figure*}
 
 Figure~\ref{fig:hardening} shows the outcome for every target and profile. Hardening removes
 PQ key exchange that the distribution offered by default in \nHardLost of \nHardRuns cases.
