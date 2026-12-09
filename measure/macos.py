@@ -86,7 +86,9 @@ def main():
         raw["ssh-G"] = "\n".join(
             ln for ln in raw["ssh-G"].splitlines() if not ln.startswith(("identityfile", "userknownhostsfile"))
         )
+    keep = (res["id"], res["target"])
     res = scrub_identity(res)
+    res["id"], res["target"] = keep  # the label is chosen by the person running the scan
     os.makedirs(a.outdir, exist_ok=True)
     path = os.path.join(a.outdir, f"{res['id']}--live.json")
     with open(path, "w") as fh:

@@ -246,10 +246,10 @@ def test_openssl_cnf_line_continuation(tmp_path):
     assert sections["tls"]["Groups"] == "X25519MLKEM768:X25519"
 
 
-def test_openssh_85_to_89_offer_sntrup_but_not_first():
+def test_openssh_89_offers_sntrup_but_not_first():
     from qdaycheck import facts
 
     kex = facts.default_kex("8.9p1")
     assert "sntrup761x25519-sha512@openssh.com" in kex
     assert not facts.is_pq_kex(kex[0])
-    assert not any(facts.is_pq_kex(k) for k in facts.default_kex("8.4p1"))
+    assert not any(facts.is_pq_kex(k) for k in facts.default_kex("8.8p1"))

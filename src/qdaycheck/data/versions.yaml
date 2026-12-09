@@ -37,9 +37,10 @@ openssh:
                    ecdh-sha2-nistp256, ecdh-sha2-nistp384, ecdh-sha2-nistp521,
                    diffie-hellman-group-exchange-sha256, diffie-hellman-group16-sha512,
                    diffie-hellman-group18-sha512, diffie-hellman-group14-sha256]
-    # 8.5 to 8.9 offer sntrup761x25519 by default, but after the classical curves
-    # (found by the measurement oracle: sshd -T on Ubuntu 22.04, Photon 4, Azure Linux 2)
-    - from: "8.5"
+    # 8.9 offers sntrup761x25519 by default, but after the classical curves; 8.5 to 8.8
+    # support it without offering it (measurement oracle: sshd -T on Ubuntu 22.04,
+    # Photon 4, Azure Linux 2, Arch 2022.04 vs. Alpine 3.14/3.15, Arch 2021)
+    - from: "8.9"
       algorithms: [curve25519-sha256, curve25519-sha256@libssh.org, ecdh-sha2-nistp256,
                    ecdh-sha2-nistp384, ecdh-sha2-nistp521, sntrup761x25519-sha512@openssh.com,
                    diffie-hellman-group-exchange-sha256, diffie-hellman-group16-sha512,
