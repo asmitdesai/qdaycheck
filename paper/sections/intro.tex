@@ -1,21 +1,27 @@
 \section{Introduction}
 \label{sec:intro}
 
-``Harvest now, decrypt later'' turns today's key exchanges into tomorrow's plaintext. The
-standard response is hybrid post-quantum (PQ) key exchange, which combines a classical
-elliptic-curve exchange with a lattice KEM so that the session stays secure if either holds.
-Upstream projects moved quickly: OpenSSH made \texttt{sntrup761x25519} its default in version 9.0
-(April 2022) and \texttt{mlkem768x25519} in 10.0 (April 2025); OpenSSL 3.5 (April 2025) offers
-\texttt{X25519MLKEM768} first by default; Go, Java 25, rustls, and Apple's URLSession followed.
+An adversary who records encrypted traffic today can decrypt it once a cryptographically relevant
+quantum computer exists. This ``harvest now, decrypt later'' threat makes key exchange the most
+urgent part of the post-quantum migration: unlike signatures, a key exchange cannot be fixed after
+the fact. The standard response is \emph{hybrid} key exchange, which combines a classical
+elliptic-curve exchange with a lattice-based key encapsulation mechanism (KEM), so a session stays
+secure if either holds. Upstream projects moved quickly. OpenSSH made \texttt{sntrup761x25519} its
+default in version 9.0 (April 2022) and \texttt{mlkem768x25519} in 10.0 (April 2025), after NIST
+standardised ML-KEM as FIPS~203~\cite{fips203}. OpenSSL 3.5 (April 2025) offers
+\texttt{X25519MLKEM768} first by default. Go, Java~25, rustls, and Apple's networking stack
+followed.
 
 Upstream defaults are not what runs on servers. Between an upstream release and a host sit a
-distribution's packaging and patches, its system-wide crypto policy, the container image a team
-builds on, the libraries an application bundles, and the hardening guide an administrator
-applies. Each layer can switch PQ off. Internet-wide scans~\cite{bitsight-ssh,tls-pq-scan} see
-only the end result: a server that answers with a classical key exchange. They cannot say which
-layer was responsible, and so cannot say whom to tell.
+distribution's packaging and patches, its system-wide crypto policy, the container base image a
+team builds on, the TLS libraries an application bundles, and the hardening guide an administrator
+applies. Each layer can switch PQ off. Recent Internet-wide scans of SSH~\cite{bitsight-ssh}, TLS
+services~\cite{bitsight-tls,tls-pq-scan,uk-pq}, and popular domains~\cite{mind-the-gap} measure
+how much of the Internet negotiates PQ. They see only the end result: a server that answers with a
+classical key exchange. They cannot say which layer was responsible, and so cannot say whom to
+tell or what to change.
 
-This paper measures the layers directly. We ask four questions:
+This paper measures the layers directly, from inside the host. We ask four questions.
 \begin{enumerate}
   \item[\textbf{RQ1}] How has the default PQ posture of Linux distributions evolved release by
     release, and how long does an upstream default take to reach each distribution?
@@ -26,40 +32,49 @@ This paper measures the layers directly. We ask four questions:
     actually negotiate?
 \end{enumerate}
 
-\paragraph{Approach.} We build \tool, an open-source host scanner for Linux and macOS
-(\S\ref{sec:tool}), and a pipeline that provisions each image the way an administrator would
-(install the distribution's default \texttt{openssh-server} and OpenSSL), then records three
-views of it: the static scan, an oracle that asks the running software (\texttt{sshd -T},
-\texttt{ssh -G}, and a real handshake between the image's own default client and server), and a
-wire probe from outside the container (\S\ref{sec:method}). The three views let us both report
+\paragraph{Approach.} We build \tool, an open-source PQ readiness scanner for Linux and macOS
+hosts (\S\ref{sec:tool}), and a measurement pipeline around it (\S\ref{sec:method}). The pipeline
+provisions each distribution image the way an administrator would, by installing the
+distribution's own default \texttt{openssh-server} and OpenSSL packages, and records three views of
+the result: \tool's static scan of the filesystem; an \emph{oracle} that asks the running software
+(\texttt{sshd -T}, \texttt{ssh -G}) and performs a real handshake between the image's own default
+client and server; and a \emph{wire} probe from outside the container. For Ubuntu, Debian, and
+Fedora we also reconstruct release-day package state from archives. The three views let us report
 ground truth and measure the scanner against it.
 
-\paragraph{Findings.} Our main results are:
+\paragraph{Findings.}
 \begin{itemize}
-  \item \textbf{Capable but off is common, and policy is the cause.} \nSshOff of \nSshCapable
-    distribution images with a PQ-capable OpenSSH do not prefer PQ; \nSshOffPolicy of these are
-    explained by the RHEL-family crypto-policy \texttt{DEFAULT} profile, which leaves out
-    \texttt{sntrup761x25519}. For TLS, \nTlsOff of \nTlsCapable ML-KEM-capable images do not
-    negotiate it, \nTlsOffPolicy because of the same policy (\S\ref{sec:capable}).
-  \item \textbf{Hardening removes PQ.} Applying \nHardProfiles published hardening profiles to
-    current releases removes PQ key exchange in \nHardLost of \nHardRuns cases. Guides written
-    before PQ defaults existed pin a classical allow list; guides that do include PQ pin
-    \texttt{sntrup761} and so lose ML-KEM, and on RHEL-family clients that cannot speak
-    \texttt{sntrup761} fall back to classical exchange (\S\ref{sec:hardening}).
+  \item \textbf{Capable but off is common, and policy is the main cause.} \nSshOff of \nSshCapable
+    distribution images with a PQ-capable OpenSSH do not prefer PQ; \nSshOffPolicy of these come
+    from the crypto-policy \texttt{DEFAULT} profile used by Fedora, RHEL and its rebuilds, Amazon
+    Linux, and SUSE. For TLS, \nTlsOff of \nTlsCapable ML-KEM-capable images do not negotiate it,
+    \nTlsOffPolicy because of the same policy (\S\ref{sec:capable}).
+  \item \textbf{Hardening guides remove PQ.} Applying \nHardProfiles published hardening profiles
+    to current releases turns a PQ handshake into a classical one in \nHardLost of \nHardRuns
+    configurations. Guides written before PQ defaults pin classical allow lists; guides that do
+    include PQ pin \texttt{sntrup761}, which RHEL-family clients cannot speak
+    (\S\ref{sec:hardening}). The TLS equivalent holds: Mozilla's widely copied curve list makes
+    nginx refuse ML-KEM.
+  \item \textbf{Delays differ by an order of magnitude.} Alpine shipped each upstream PQ default
+    within a month and Ubuntu within six; Debian took 14 months for the first PQ default and
+    Fedora 42. Release-day reconstruction confirms these delays (\S\ref{sec:timeline}).
   \item \textbf{Applications mostly inherit PQ, with exceptions.} \nAppsAnyPQ of \nApps popular
-    application images carry at least one PQ-by-default TLS stack, but some ship only OpenSSL
-    older than 3.5, and Go's \texttt{GODEBUG} can silently turn PQ off (\S\ref{sec:apps}).
-  \item \textbf{Package signing is classical.} Only \nSignPQ of \nSignImages images trust a PQ
-    package-signing key; \nSignRsaOnly trust only RSA (\S\ref{sec:signing}).
-  \item \textbf{Static scanning works.} \tool's static prediction matches the running software
-    in \nAccSshdAgree of \nAccSshdTotal SSH cases and \nAccTlsAgree of \nAccTlsTotal TLS cases
+    application images carry a TLS stack that is PQ by default, but some still ship only OpenSSL
+    older than 3.5, and a Go binary's embedded settings can silently disable PQ
+    (\S\ref{sec:apps}).
+  \item \textbf{Signatures lag behind.} Only \nSignPQ of \nSignImages images trust a PQ
+    package-signing key, and \nKeygenRsa of \nKeygenTotal releases still generate RSA keys by
+    default (\S\ref{sec:signing}).
+  \item \textbf{Static scanning works, and ground truth keeps it honest.} \tool's static
+    prediction matched the running software in 98\% of SSH and 99\% of TLS cases, and every
+    disagreement traced to one of two scanner bugs that the ground truth exposed
     (\S\ref{sec:accuracy}).
 \end{itemize}
 
 \paragraph{Contributions.} (1) \tool, an open-source PQ readiness scanner for Linux and macOS
-hosts with CycloneDX CBOM output; (2) a reproducible measurement pipeline and the largest
-host-side dataset of default PQ posture we are aware of, spanning \nFirstYear--\nLastYear;
-(3) a root-cause analysis attributing each capable-but-off case to a configuration layer;
-(4) the first measurement of hardening guides' effect on PQ key exchange; and (5) an accuracy
-evaluation of static scanning against oracle and wire ground truth. We disclosed our findings to
-the affected distributions and guide maintainers (\S\ref{sec:ethics}).
+with CycloneDX CBOM output; (2) a reproducible measurement pipeline and dataset of default PQ
+posture spanning \nFirstYear--\nLastYear, including release-day state; (3) a root-cause analysis
+that attributes every capable-but-off case to the file responsible; (4) the first measurement of
+hardening guides' effect on PQ key exchange; and (5) an evaluation of static scanning against
+oracle and wire ground truth. We are reporting our findings to the affected distributions and guide
+maintainers before publication (\S\ref{sec:ethics}).

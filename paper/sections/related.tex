@@ -1,20 +1,29 @@
 \section{Related Work}
 \label{sec:related}
 
-\paragraph{Internet-wide PQ measurement.} Recent scans measure PQ key exchange among Internet-facing SSH
-servers~\cite{bitsight-ssh} and other public services~\cite{tls-pq-scan} from the outside. They establish
-how much of the Internet negotiates PQ, but a classical answer cannot be attributed to a
-software version, policy, or hardening step. Our host-side view is complementary: it explains
-the causes those scans observe. \todo{Link: map the banner and KEXINIT fingerprints we observe
-per distribution release to Internet scan data (Censys) to estimate how much of the classical
-population each cause explains.}
+\paragraph{Measuring PQ deployment from the network.} Early work measured the performance of
+hybrid TLS key exchange for real clients~\cite{kwiatkowski2019}. As deployment grew,
+measurement turned to adoption. Haque et al.\ scanned SSH~\cite{bitsight-ssh} and seven TLS-based
+services~\cite{bitsight-tls} and found PQ negotiated by a minority of servers, concentrated in
+HTTPS. Dubey and Varshney survey PQ readiness across Internet services~\cite{tls-pq-scan}, Loizou
+and Ghadafi compare UK sectors and find web far ahead of email~\cite{uk-pq}, and Wickramasinghe et
+al.\ follow a million domains from 11 vantage points and compare deployment with national
+policy~\cite{mind-the-gap}. These studies agree that large providers drive PQ adoption and that
+self-hosted services lag. They observe a classical handshake but not its cause. Our host-side
+measurement supplies the causes: which releases, policies, and guides produce the classical
+servers those scans count. The banner and \texttt{KEXINIT} fingerprints we record per release could
+link the two \todo{if Internet scan data is available}.
 
-\paragraph{Host-side PQ readiness tools.} pqc-readiness~\cite{aclater} scans Linux hosts and
-emits a CBOM, and reports a 20-image OS matrix including the EL9 capable-but-off case. We extend
-this to \nImages images over \nFirstYear--\nLastYear with oracle and wire ground truth, macOS,
-applications, hardening guides, and signing keys, and we measure scanner accuracy.
-ssh-audit~\cite{sshaudit} and testssl.sh~\cite{testssl} audit a single live endpoint.
-\todo{CBOM tooling (IBM sonar-cryptography, CycloneDX), crypto-agility surveys.}
+\paragraph{Host-side PQ tooling.} pqc-readiness~\cite{aclater} scans Linux hosts, emits a CBOM, and
+reports a 20-image matrix of current releases that already notes the RHEL~9 policy case. We extend
+this to \nImages images over \nFirstYear--\nLastYear with release-day state, oracle and wire
+ground truth, applications, hardening guides, signing keys, and macOS, and measure scanner
+accuracy. ssh-audit~\cite{sshaudit} and testssl.sh~\cite{testssl} audit a single live endpoint.
+CBOM standards~\cite{cyclonedx} and source-code scanners such as IBM's sonar-cryptography plugin
+inventory cryptography in code~\cite{ibm-cbom}; \tool inventories it on deployed hosts.
 
-\paragraph{Configuration and defaults.} \todo{Prior work on insecure defaults, crypto
-misconfiguration in containers, hardening benchmarks, and distribution patch lag.}
+\paragraph{Containers and defaults.} Prior studies of Docker Hub found that official and community
+images carry outdated packages with known vulnerabilities~\cite{shu2017}. Our results show the
+cryptographic analogue: an image's TLS posture is frozen at its base image's OpenSSL. Work on
+system-wide crypto policies~\cite{crypto-policies} motivates them as a way to raise the floor; we
+show they also delayed PQ on a large share of enterprise Linux.

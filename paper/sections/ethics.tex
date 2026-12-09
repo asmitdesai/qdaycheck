@@ -1,8 +1,14 @@
 \section{Ethics and Disclosure}
 \label{sec:ethics}
 
-Our measurements run entirely on infrastructure we control: public container images started in
-our own virtual machines, and servers we launched ourselves. We do not scan third-party hosts and
-collect no data about people. We disclosed the capable-but-off and hardening findings to the
-affected distributions and guide maintainers \todo{dates, recipients, responses} before
-publication.
+All measurements run on infrastructure we control: public container images started in our own
+virtual machines, servers we launched ourselves, and machines we own. We scan no third-party hosts
+and collect no data about people. The consumer Mac's report was redacted before analysis: host
+name, user name, home-directory paths, personal SSH keys, and key fingerprints were removed.
+
+Our findings concern public defaults and public guidance rather than vulnerabilities in a
+specific deployment, but they could still change what maintainers ship. Before publication we are
+reporting the capable-but-off results to the affected distributions (Fedora, Red Hat, Amazon
+Linux, SUSE, Microsoft Azure Linux) and the hardening results to the maintainers of the DISA STIG,
+CIS benchmarks, Mozilla's guidelines, dev-sec, and ssh-audit, along with the configuration
+changes that would keep PQ key exchange. \todo{dates, recipients, and responses}

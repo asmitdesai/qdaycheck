@@ -1,9 +1,35 @@
 \section{Hardening profiles}
 \label{app:profiles}
-\todo{Table of each profile: source URL and version, the exact KexAlgorithms / policy line applied,
-and the distributions it targets (from measure/hardening/profiles.yaml).}
 
-\section{Corpus}
-\label{app:corpus}
-\todo{Full list of images with release dates and digests (Table~\ref{tab:corpus}).}
-\begin{table}[h]\caption{Corpus summary.}\label{tab:corpus}\todo{generate}\end{table}
+Table~\ref{tab:profiles} lists each profile as applied. SSH profiles are written to
+\texttt{/etc/ssh/sshd\_config.d/00-qdaycheck-hardening.conf}, which \texttt{sshd} reads first;
+policy profiles run \texttt{update-crypto-policies --set}. All sources were fetched on
+8~December~2026.
+
+\begin{table*}[h]
+\small
+\caption{Hardening profiles and the \texttt{KexAlgorithms} line or policy each applies.}
+\label{tab:profiles}
+\begin{tabular}{p{0.24\textwidth}p{0.71\textwidth}}
+\toprule
+profile & setting \\
+\midrule
+DISA STIG Ubuntu 24.04, UBTU-24-100840 & \texttt{ecdh-sha2-nistp521, ecdh-sha2-nistp384, ecdh-sha2-nistp256, diffie-hellman-group-exchange-sha256, diffie-hellman-group16-sha512, diffie-hellman-group14-sha256} \\
+CIS Distribution Independent Linux v2.0.0, 5.2.15 (allow list) & \texttt{curve25519-sha256, curve25519-sha256@libssh.org, diffie-hellman-group14-sha256, diffie-hellman-group16-sha512, diffie-hellman-group18-sha512, ecdh-sha2-nistp521, ecdh-sha2-nistp384, ecdh-sha2-nistp256, diffie-hellman-group-exchange-sha256} \\
+CIS Debian 12 v1.1.0, 5.1.12 (deny list) & \texttt{-diffie-hellman-group1-sha1, diffie-hellman-group14-sha1, diffie-hellman-group-exchange-sha1} \\
+Mozilla OpenSSH guidelines, Modern & \texttt{curve25519-sha256@libssh.org, ecdh-sha2-nistp521, ecdh-sha2-nistp384, ecdh-sha2-nistp256, diffie-hellman-group-exchange-sha256} \\
+dev-sec ansible-collection-hardening (OpenSSH 8.5+) & \texttt{sntrup761x25519-sha512@openssh.com, curve25519-sha256@libssh.org, diffie-hellman-group-exchange-sha256} \\
+ssh-audit, Ubuntu 24.04 server guide & \texttt{sntrup761x25519-sha512@openssh.com, gss-curve25519-sha256-, curve25519-sha256, curve25519-sha256@libssh.org, diffie-hellman-group18-sha512, diffie-hellman-group-exchange-sha256, gss-group16-sha512-, diffie-hellman-group16-sha512} (Debian and Ubuntu only) \\
+crypto-policies \texttt{FUTURE} & \texttt{update-crypto-policies --set FUTURE} (Fedora and RHEL family) \\
+crypto-policies \texttt{FIPS} & \texttt{update-crypto-policies --set FIPS} (Fedora and RHEL family) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Artifact}
+\label{app:artifact}
+
+The artifact contains \tool, the measurement pipeline (\texttt{measure/}), the corpus definitions
+with image digests, the raw per-image JSON results, the derived \texttt{features.csv}, and the
+script that generates every number, table, and figure in this paper. A full run needs only a
+GitHub account or any Linux machine with Docker.

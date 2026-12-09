@@ -1,26 +1,38 @@
 \section{Background}
 \label{sec:background}
 
-\paragraph{Hybrid key exchange in SSH.} OpenSSH 8.5 added
-\texttt{sntrup761x25519-sha512@openssh.com} and 9.0 made it the default first choice. OpenSSH 9.9
-added \texttt{mlkem768x25519-sha256}, the default since 10.0; 10.0 also warns when a non-PQ
-exchange is negotiated. A FIPS-oriented variant, \texttt{mlkem768nistp256-sha256}, exists in
-RHEL~10-family builds. The key exchange used is the first algorithm in the client's list that
-the server also offers, so both the server's offer and the client's order matter.
+\paragraph{Hybrid key exchange in SSH.} SSH negotiates its key exchange from two ordered name
+lists: the client's first algorithm that the server also offers wins. OpenSSH added
+\texttt{sntrup761x25519-sha512@openssh.com}, combining the NTRU Prime KEM with X25519, in 8.5,
+included it in the default server list in 8.9, and made it the default first choice in
+9.0~\cite{openssh-pq}. OpenSSH 9.9 added \texttt{mlkem768x25519-sha256}, based on ML-KEM-768, which
+became the default in 10.0; OpenSSH 10.1 warns when a connection uses a non-PQ exchange. A
+NIST-curve variant, \texttt{mlkem768nistp256-sha256}, serves FIPS deployments. Because the client
+order decides, a PQ-capable server still runs a classical exchange with a client that does not
+list PQ first, and vice versa.
 
-\paragraph{Hybrid key exchange in TLS.} TLS~1.3 negotiates a group from the client's
-\texttt{supported\_groups}; a server that does not recognise the client's key share replies with
-a HelloRetryRequest naming its preferred group. OpenSSL 3.5 places \texttt{X25519MLKEM768}
-first in its default group list. Go added \texttt{X25519Kyber768Draft00} in 1.23 and
-\texttt{X25519MLKEM768} in 1.24, both on by default unless the binary's embedded
-\texttt{GODEBUG} (derived from its \texttt{go.mod}) sets \texttt{tlskyber=0} or
-\texttt{tlsmlkem=0}.
+\paragraph{Hybrid key exchange in TLS.} In TLS~1.3~\cite{rfc8446} the client sends key shares for
+its preferred groups in \texttt{supported\_groups}. A server that supports none of the shared groups
+but another listed group answers with a HelloRetryRequest naming the group it wants. OpenSSL 3.5
+places \texttt{X25519MLKEM768}~\cite{tls-mlkem} first in its default group list. Go added
+\texttt{X25519Kyber768Draft00} in 1.23 and \texttt{X25519MLKEM768} in 1.24, both on by default
+unless the binary's embedded \texttt{GODEBUG} setting, which is derived from its module's declared
+Go version, sets \texttt{tlskyber=0} or \texttt{tlsmlkem=0}. The JDK~25 builds we measured (25.0.5)
+accept ML-KEM; JDK~21 does not. Apple enabled it in URLSession and Network.framework in macOS~26.
 
-\paragraph{System-wide crypto policies.} Fedora, RHEL and its rebuilds, Amazon Linux, and SUSE
-generate the SSH and TLS algorithm lists of every library from one profile
-(\texttt{DEFAULT}, \texttt{FUTURE}, \texttt{FIPS}) through
-\texttt{/etc/crypto-policies/back-ends}. The profile therefore overrides upstream defaults.
+\paragraph{System-wide crypto policies.} Fedora, RHEL and its rebuilds (CentOS Stream, AlmaLinux,
+Rocky, Oracle Linux), Amazon Linux, and SUSE generate the algorithm lists of OpenSSH, OpenSSL,
+GnuTLS, NSS, and Java from one system-wide profile~\cite{crypto-policies}, such as
+\texttt{DEFAULT}, \texttt{FUTURE}, or \texttt{FIPS}, written to
+\texttt{/etc/crypto-policies/back-ends}. The profile replaces upstream defaults, so whether a host
+offers PQ depends on the profile's version as much as on the library's.
 
-\paragraph{Package signing.} Distributions sign packages or repository metadata with OpenPGP
-keys. The OpenPGP PQC draft~\cite{openpgp-pqc} defines composite ML-DSA+EdDSA keys, which RHEL~10
-has started to ship.
+\paragraph{Containers and bundled libraries.} A container image carries its own userland. Its TLS
+posture is set by the OpenSSL in its base image, or by a library the application bundles
+(BoringSSL, rustls, Go's \texttt{crypto/tls}, a JDK), not by the host it runs on.
+
+\paragraph{Signatures.} PQ signatures matter less urgently than key exchange, since a forged
+signature cannot be produced retroactively, but long-lived keys must be replaced before a quantum
+adversary exists. ML-DSA is standardised as FIPS~204~\cite{fips204}. The OpenPGP PQC
+draft~\cite{openpgp-pqc} defines composite ML-DSA+EdDSA keys for package signing, and OpenSSH~10.4
+added an experimental, off-by-default ML-DSA-44+Ed25519 composite key type~\cite{ssh-mldsa}.

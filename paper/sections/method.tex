@@ -1,21 +1,76 @@
 \section{The \tool Scanner}
 \label{sec:tool}
 
-\tool is a Python package (one runtime dependency besides \texttt{cryptography}) that runs on
-Linux and macOS without root, or against an unpacked filesystem (\texttt{--root}) or a container
-image (\texttt{--image}). It evaluates \todo{N} rules over four areas: SSH server and client
-key exchange, host keys and \texttt{ssh-keygen} defaults; TLS library versions, OpenSSL
-configuration and group lists, and per-service settings; certificates on disk and the trust
-store (including the macOS keychain); and system crypto policy. Each finding carries a severity,
-the file and line responsible, and a fix. Output is a score, JSON, and a CycloneDX~1.6
-cryptographic bill of materials (CBOM), and a local React dashboard renders the results.
+\tool is a Python package that runs on Linux and macOS. It scans the live host, an unpacked
+filesystem (\texttt{--root}), or a container image (\texttt{--image}). On a live host it prefers to
+ask the software (\texttt{sshd -T}, \texttt{ssh -G}, \texttt{openssl version}); on a filesystem it
+parses configuration files, follows OpenSSL \texttt{.include} directives and
+crypto-policy back-ends, and falls back to each OpenSSH or OpenSSL version's built-in defaults,
+which it keeps in a data file with sources. Every inventory item records whether it was
+\emph{exact} (asked the software), \emph{configured} (read from a file), or a \emph{default}.
 
-Two network probes need no PQ cryptography on the scanning side: an SSH probe that reads the
-server's \texttt{KEXINIT} name lists, and a TLS probe that offers only an ML-KEM key-share group
-and observes whether the server accepts it or answers with a HelloRetryRequest for a classical
-group. The probes let \tool check a live service and let our pipeline observe each image from
-outside. \todo{Table: \tool vs.\ aclater/pqc-readiness vs.\ ssh-audit vs.\ testssl.sh, by
-feature (macOS, static, live, CBOM, dashboard, signing keys).}
+\paragraph{Rules.} \tool evaluates 19 rules in four areas (Table~\ref{tab:rules}). Each finding
+carries a severity, the evidence with file and line, why it matters, and a fix. Findings combine
+into a 0--100 readiness score.
+
+\begin{table}[t]
+\small
+\caption{\tool's rules by area.}
+\label{tab:rules}
+\begin{tabular}{p{0.2\columnwidth}p{0.7\columnwidth}}
+\toprule
+area & what the rules check \\
+\midrule
+SSH (9) & OpenSSH version supports PQ; sshd and ssh offer and prefer PQ key exchange; where
+  \texttt{KexAlgorithms} is set; host and user key algorithms and sizes; key inventory \\
+TLS (6) & OpenSSL version has ML-KEM; configured TLS groups; OS-level TLS defaults; opt-in probes
+  of local TLS services that refuse ML-KEM or speak only TLS~1.2 \\
+Certificates (3) & certificates on disk: signature and key algorithms, weak keys, expiry past
+  the quantum-risk horizon \\
+Trust (1) & system trust store (including the macOS keychain) by key type \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Outputs.} \tool emits JSON, a CycloneDX~1.6 cryptographic bill of materials
+(CBOM)~\cite{cyclonedx}, and a local web dashboard. A \texttt{--redact} option removes host names,
+key comments, and certificate names so that reports can be shared, which we use for our own data.
+
+\paragraph{Probes.} Two network probes need no PQ cryptography on the scanning side. The SSH probe
+reads the server's version banner and \texttt{KEXINIT} name lists, which the server sends before any
+key is exchanged. The TLS probe offers a ClientHello whose only key share is
+\texttt{X25519MLKEM768} together with a classical group in \texttt{supported\_groups}: a server that
+accepts ML-KEM continues the handshake, and one that does not sends a HelloRetryRequest for the
+classical group. Both probes let an administrator check a live service, and let our pipeline observe
+each image from outside.
+
+\paragraph{Comparison.} Table~\ref{tab:tools} compares \tool with related open-source tools.
+ssh-audit~\cite{sshaudit} and testssl.sh~\cite{testssl} audit one live SSH or TLS endpoint from the
+network. pqc-readiness~\cite{aclater} scans Linux hosts and emits a CBOM. \tool is, to our
+knowledge, the only one that covers macOS hosts, reads configuration offline, and has been
+validated against ground truth.
+
+\begin{table}[t]
+\small
+\caption{Open-source tools for PQ readiness. \checkmark: supported; $\circ$: partial.
+\todo{verify each cell against the tools' current releases at data freeze}}
+\label{tab:tools}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccc}
+\toprule
+ & \tool & pqc-readiness & ssh-audit & testssl.sh \\
+\midrule
+Linux host, offline files & \checkmark & \checkmark & -- & -- \\
+macOS host & \checkmark & $\circ$ & -- & -- \\
+SSH key exchange & \checkmark & \checkmark & \checkmark & -- \\
+TLS groups & \checkmark & \checkmark & -- & \checkmark \\
+Live endpoint probe & \checkmark & -- & \checkmark & \checkmark \\
+CBOM output & \checkmark & \checkmark & -- & -- \\
+Dashboard & \checkmark & -- & -- & -- \\
+Accuracy vs.\ ground truth & \checkmark & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Measurement Methodology}
 \label{sec:method}
@@ -23,59 +78,111 @@ feature (macOS, static, live, CBOM, dashboard, signing keys).}
 \subsection{Corpus}
 \label{sec:corpus}
 
-\paragraph{Distribution images.} We select the official container images of \nDistros
-distributions (Table~\ref{tab:corpus}): every release of Ubuntu (LTS and interim), Debian,
-Fedora, Alpine, AlmaLinux, Rocky, Oracle Linux, CentOS and CentOS Stream, RHEL UBI, Amazon
-Linux, Azure Linux/CBL-Mariner, openSUSE Leap and Tumbleweed, SLE BCI, Photon, Wolfi, Kali,
-and quarterly snapshots of Arch Linux from the Arch Linux Archive. Releases span
-\nFirstYear--\nLastYear. \todo{Add arm64 and cloud VM images (AMI/qcow2) for a subset to show
-container images are representative.}
+\paragraph{Distribution images.} We take the official container images of \nDistros
+distributions (Table~\ref{tab:corpus}), covering every release of Ubuntu (LTS and interim),
+Debian, Fedora, and Alpine since \nFirstYear, the enterprise lines (RHEL Universal Base Image,
+AlmaLinux, Rocky, Oracle Linux, CentOS and CentOS Stream, Amazon Linux, Azure Linux, openSUSE Leap,
+SUSE Linux Enterprise Base Container Images, Photon OS), and the rolling Debian testing and sid,
+Tumbleweed, Wolfi, and Kali. For Arch Linux, which has no releases, we take quarterly images from
+2020 to 2026 and pin each one's package repository to the Arch Linux Archive on the image's date,
+which yields a true historical series. In total the corpus has \nImages images.
 
-\paragraph{Application images.} We add \nApps widely pulled application images (web servers and
-proxies, databases, cloud-native components, and self-hosted applications) and scan them as
-published.
+\begin{table}[t]
+\small
+\caption{Distribution corpus. Variants: b = base, c = current, g = release day.}
+\label{tab:corpus}
+\begin{tabular}{lrll}
+\toprule
+distribution & releases & years & variants \\
+\midrule
+Ubuntu & 22 & 2014--2026 & b c g \\
+Debian & 9 & 2013--2025, testing, sid & b c g \\
+Fedora & 26 & 2013--2026, rawhide & b c g \\
+Alpine & 22 & 2015--2025, edge & b c \\
+Arch (archive) & 24 & 2020--2026 & b c \\
+RHEL UBI, Alma, Rocky, Oracle & 13 & 2014--2025 & b c \\
+CentOS, CentOS Stream & 6 & 2011--2024 & b c \\
+openSUSE Leap, SLE BCI & 11 & 2018--2025 & b c \\
+Amazon, Azure, Photon & 8 & 2018--2024 & b c \\
+Tumbleweed, Wolfi, Kali & 3 & rolling & b c \\
+\midrule
+total & \nImages & & \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\paragraph{Hardening.} We apply \nHardProfiles published hardening profiles to current
-releases of seven distributions: the DISA STIG for Ubuntu~24.04, the CIS benchmark's allow-list
-and deny-list recommendations, Mozilla's OpenSSH guidelines, the dev-sec Ansible collection,
-ssh-audit's Ubuntu~24.04 guide, and the crypto-policy \texttt{FUTURE} and \texttt{FIPS} profiles.
-Each profile is encoded from its published source (Appendix~\ref{app:profiles}).
+\paragraph{Application images.} We add \nApps widely pulled application images in five
+categories: web servers and proxies, databases, cloud-native infrastructure, language runtimes, and
+self-hosted applications. We scan them as published, since their TLS stack is part of the image.
 
-\paragraph{macOS.} We scan GitHub's macOS~15 and~26 runners and a stock consumer Mac (macOS~27.2.1) using only Apple's own binaries (\S\ref{sec:macos}).
+\paragraph{Live servers.} We start 18 servers from their official images with a minimal TLS
+configuration (a certificate and nothing else), plus one variant with Mozilla's recommended curve
+list, and probe each.
+
+\paragraph{Hardening.} We apply \nHardProfiles published hardening profiles to current releases of
+seven distributions: the DISA STIG for Ubuntu~24.04, the CIS benchmark's allow-list and deny-list
+recommendations, Mozilla's OpenSSH guidelines, the dev-sec Ansible hardening collection, ssh-audit's
+Ubuntu~24.04 guide, and the crypto-policy \texttt{FUTURE} and \texttt{FIPS} profiles.
+Appendix~\ref{app:profiles} gives each profile's exact setting and source.
+
+\paragraph{macOS.} macOS has no container images. We scan GitHub's macOS~15 and~26 runners and a
+stock consumer Mac (Apple silicon, macOS~27.2.1), using only Apple's own binaries.
 
 \subsection{Variants}
 
-A container image as published usually contains no SSH server and often no OpenSSL; only
-\nBaseWithSshd of \nBaseImages base images ship an OpenSSH binary. We therefore measure each
-release in up to three variants. \emph{base} scans the image as published. \emph{current}
-installs the distribution's default \texttt{openssh-server}, \texttt{openssh-client} and
-\texttt{openssl} packages with all updates, from the archive mirror for end-of-life releases.
-\emph{ga} (Ubuntu only) installs from the release pocket alone, approximating the state on
-release day. The \emph{current} variant answers ``what does a host built today from this release
-get''; \emph{ga} answers ``what did it get when released''. We report both.
+A container image as published usually contains no SSH server and often no OpenSSL: only
+\nBaseWithSshd of \nBaseImages base images ship an OpenSSH binary, though \nBaseWithLibcrypto ship
+\texttt{libcrypto}. We therefore measure each release in up to three variants.
+\begin{description}
+  \item[base] the image as published.
+  \item[current] the image after installing the distribution's default \texttt{openssh-server},
+    \texttt{openssh-client}, \texttt{openssl}, and \texttt{ca-certificates} with all updates,
+    from the distribution's archive mirror for end-of-life releases. This answers ``what does a
+    host built today from this release get''.
+  \item[release day] the packages the release shipped with: the Ubuntu release pocket without
+    \texttt{-updates} or \texttt{-security}; snapshot.debian.org on the day after each Debian
+    release; and Fedora's GA repository without \texttt{updates}. Packages already in the image
+    are downgraded to that state. This answers ``what did the release ship''.
+\end{description}
+We install nothing else and change no configuration, except in the hardening runs.
 
 \subsection{Three views of each image}
 \label{sec:views}
 
-\paragraph{Static.} We export the provisioned container's filesystem and run \tool against it
-with \texttt{--root}, so the scanner sees only files. We also attribute every ELF binary to the
-TLS stacks it carries (dynamically or statically linked OpenSSL and its version, BoringSSL,
-GnuTLS, rustls and its provider, Go \texttt{crypto/tls} with its \texttt{GODEBUG}, Java), and
-parse every trusted package-signing key.
+\paragraph{Static.} We export the provisioned container's filesystem and run \tool on it with
+\texttt{--root}, so the scanner sees only files. We also attribute every ELF binary to the TLS
+stacks it carries: dynamically or statically linked OpenSSL and its version, BoringSSL, GnuTLS,
+rustls and its crypto provider, Go's \texttt{crypto/tls} with the binary's embedded build
+settings, and the JDK. We parse every package-signing key the package manager trusts.
 
-\paragraph{Oracle.} Inside the container we ask the software itself: \texttt{sshd -T} for the
-server's effective key-exchange list, \texttt{ssh -G} and \texttt{ssh -Q kex} for the client,
+\paragraph{Oracle.} Inside the running container we ask the software itself: \texttt{sshd -T} for
+the server's effective key-exchange list, \texttt{ssh -G} and \texttt{ssh -Q kex} for the client,
 \texttt{openssl list} for KEM support, and the key type \texttt{ssh-keygen} generates by default.
-We then run a real handshake between the image's own default \texttt{ssh} client and
+We then run a real handshake between the image's own default \texttt{ssh} client and its
 \texttt{sshd}, and between \texttt{openssl s\_client} and \texttt{s\_server}, and record the
-negotiated key exchange and group. We also record which file sets each algorithm list.
+negotiated key exchange and group. We also record which file sets each algorithm list, which
+gives the root cause in \S\ref{sec:capable}.
 
 \paragraph{Wire.} From outside the container we run \tool's SSH and TLS probes against the
 published ports.
 
-\subsection{Pipeline}
+\subsection{Pipeline and reproducibility}
 
-The pipeline (\texttt{measure/}) runs on GitHub Actions in 12 parallel shards, each a fresh
-Ubuntu VM with Docker. A full run of \nRuns image--variant pairs takes \todo{X} hours;
-\nRunsOK succeed. Images are pinned by digest in the results; end-of-life releases fall back to
-their vault mirrors. All raw outputs are kept as JSON. \todo{Data freeze: 1 March 2027.}
+The pipeline runs on GitHub Actions in 12 parallel shards, each a fresh Ubuntu virtual machine
+with Docker; Docker Hub images are pulled through a registry mirror. A full run of all \nRuns
+image--variant pairs takes about 30 minutes, and \nRunsOK complete. Every result records the
+image digest, provisioning log, any archive fallback used, and all raw tool output. Release-day
+state is reconstructed from archives with fixed dates, so it does not drift; the \emph{current}
+variant does, which is why we pin the dataset to a single run on 1 March 2027 \todo{data freeze}.
+Every number and figure in this paper is generated from that run's output by a script in the
+artifact.
+
+\subsection{Validity}
+
+\paragraph{Containers versus hosts.} Containers share the host kernel and have no init system, but
+neither affects SSH or TLS algorithm selection, which is configured in userland. Cloud and VM
+images may ship additional configuration; \todo{report the VM-image subset}.
+
+\paragraph{Default client.} The oracle handshake pairs each image's own client and server. A
+server that offers PQ but whose client does not, or the reverse, shows up as classical; the static
+and wire views report the server's offer separately.

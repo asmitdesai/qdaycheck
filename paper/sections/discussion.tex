@@ -1,29 +1,38 @@
-\section{Discussion and Limitations}
+\section{Discussion}
 \label{sec:discussion}
 
-\paragraph{Recommendations.} Distributions that use crypto policies can add ML-KEM key exchange
-to \texttt{DEFAULT} where their OpenSSH and OpenSSL support it, as EL10 did. Hardening guides
-should list \texttt{mlkem768x25519-sha256} first and prefer deny lists of known-weak algorithms
-over allow lists that freeze the algorithm set. Scanners and compliance tools should treat
-``PQ-capable but not offered'' as a finding.
+\paragraph{Recommendations.} For \emph{distributions} that use crypto policies: include ML-KEM key
+exchange in \texttt{DEFAULT} as soon as the shipped OpenSSH and OpenSSL support it, as EL10 and
+Fedora~43 did, and consider backporting that to supported releases; a policy that lags its
+libraries by three years is the largest single cause we found. For \emph{guide authors}: list
+\texttt{mlkem768x25519-sha256} first; prefer deny lists of known-weak algorithms over allow lists,
+which freeze the algorithm set at the time of writing; and test a guide against each target's own
+client, since a server offering only \texttt{sntrup761} silently downgrades RHEL-family clients.
+For \emph{image maintainers}: rebase on a distribution with OpenSSL~3.5, and for Go binaries check
+the embedded \texttt{GODEBUG}. For \emph{scanners and auditors}: report ``PQ-capable but not
+offered'' as its own finding, and verify version-based conclusions against the running software.
 
-\paragraph{Containers versus hosts.} Container images are not full installations: we install the
-default packages, but cloud and VM images may ship extra configuration. \todo{Report the VM-image
-subset.}
+\paragraph{Lessons for measurement.} Three lessons generalise. First, container base images are
+not hosts: most ship no SSH server, so a corpus must install the distribution's defaults to say
+anything about them. Second, today's packages and release-day packages answer different questions;
+for the three distributions where we can reconstruct both, they agree on adoption delay, but they
+need not in general. Third, ground truth is cheap when the software can be asked: running
+\texttt{sshd -T} and a default handshake turned two silent scanner bugs into measurable errors.
 
-\paragraph{Current versus release-day state.} Our \emph{current} variant installs today's
-packages; old releases can gain features by update. We report release-day state where archives
-allow (\emph{ga}) and treat the two with equal weight.
-
-\paragraph{Defaults versus deployments.} We measure what a release or guide does by default, not
-what fraction of deployed hosts use it. \todo{Internet linkage, if Censys access is granted.}
-
-\paragraph{Failures.} CentOS 6 and 7 and Fedora 20 could not be provisioned from their vault
-mirrors, and one application image failed to start. \todo{fix or document.}
+\paragraph{Limitations.} We measure defaults, not deployments: we cannot say what fraction of
+running hosts use each release or guide. Container images may differ from cloud and VM images of
+the same release \todo{VM subset}. We measure amd64 only \todo{arm64}. Release-day state is
+reconstructed for three distributions; for others, an update may have changed a default after
+release, which Table~\ref{tab:delay} marks. Hardening profiles are applied as published on the
+date we fetched them; several may change. CentOS~6 and~7, Fedora~20, and one application image
+could not be provisioned from archives, and Debian~7 and Fedora~25 have no release-day run. macOS
+results come from three machines.
 
 \section{Conclusion}
 
-Upstream made post-quantum key exchange the default years ago, but distributions' crypto policies
-and widely used hardening guides switch it back off. Host-side measurement can see these layers,
-attribute each gap to the file that causes it, and do so with a static scanner whose predictions
-match the running software. We release \tool, the pipeline, and the data at \artifacturl.
+Upstream made post-quantum key exchange the default years ago. On Linux, whether a host uses it
+depends less on its software than on its distribution's crypto policy and on the hardening guide
+its administrator follows, and both often switch it back off. Host-side measurement can see these
+layers, attribute each gap to the file that causes it, and do so with a static scanner whose
+predictions match the running software. We release \tool, the pipeline, and the data at
+\artifacturl.
