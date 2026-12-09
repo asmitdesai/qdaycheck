@@ -264,4 +264,32 @@ the next line with a backslash, which the parser did not join. After fixing both
 matches the oracle in \nAccSshdAgree of \nAccSshdTotal SSH and \nAccTlsAgree of \nAccTlsTotal TLS
 cases. Because the fixes were informed by this corpus, we report the first-run figures as the
 scanner's accuracy, and the second as evidence that the remaining errors were systematic rather
-than random. \todo{run pqc-readiness on the same corpus for a head-to-head}
+than random.
+
+\paragraph{Head-to-head with pqc-readiness.} We ran pqc-readiness~\cite{aclater} (v\nPqrVersion)
+in its offline mode on the same root filesystems, \nPqrRuns distribution and hardening runs, and
+scored it against the same ground truth (Table~\ref{tab:h2h}). Where either tool gives a verdict, it
+is almost always right: the two file-only scanners differ in coverage, not in accuracy.
+pqc-readiness gives no \texttt{sshd} verdict on
+\the\numexpr\nH2hSshdTruth-\nH2hSshdBaseAnswered\relax{} runs, among them every run of the CIS
+deny-list profile, which removes algorithms with OpenSSH's \texttt{-} prefix, and several images
+with OpenSSH~10. \tool gives no TLS verdict for images whose only OpenSSL predates 3.0, where the
+answer is trivially classical. pqc-readiness's one TLS error is a Wolfi image whose OpenSSL configuration
+continues a line with a backslash, the same case that exposed our own parser bug.
+
+\begin{table}[t]
+\small
+\caption{File-only scanners against ground truth (oracle) on the same runs: runs with a verdict /
+runs where it matches the oracle, out of all runs with ground truth.}
+\label{tab:h2h}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrr}
+\toprule
+question & ground truth & pqc-readiness & \tool \\
+\midrule
+\texttt{sshd} offers PQ & \nH2hSshdTruth & \nH2hSshdBaseAnswered{} / \nH2hSshdBaseAgree & \nH2hSshdToolAnswered{} / \nH2hSshdToolAgree \\
+\texttt{sshd} prefers PQ & \nH2hSshdFirstTruth & \nH2hSshdFirstBaseAnswered{} / \nH2hSshdFirstBaseAgree & \nH2hSshdFirstToolAnswered{} / \nH2hSshdFirstToolAgree \\
+TLS negotiates ML-KEM & \nH2hTlsTruth & \nH2hTlsBaseAnswered{} / \nH2hTlsBaseAgree & \nH2hTlsToolAnswered{} / \nH2hTlsToolAgree \\
+\bottomrule
+\end{tabular}}
+\end{table}

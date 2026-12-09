@@ -21,7 +21,9 @@ need not in general. Third, ground truth is cheap when the software can be asked
 
 \paragraph{Limitations.} We measure defaults, not deployments: we cannot say what fraction of
 running hosts use each release or guide. Container images may differ from cloud and VM images of
-the same release \todo{VM subset}. We measure amd64 only \todo{arm64}. Release-day state is
+the same release, though the official cloud images we checked agree with their containers
+(\S\ref{sec:validity}). Our main dataset is amd64; on arm64 the PQ outcomes are identical
+(\S\ref{sec:validity}). Release-day state is
 reconstructed for three distributions; for others, an update may have changed a default after
 release, which Table~\ref{tab:delay} marks. Hardening profiles are applied as published on the
 date we fetched them; several may change. CentOS~6 and~7, Fedora~20, and one application image

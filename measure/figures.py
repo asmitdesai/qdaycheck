@@ -74,8 +74,14 @@ def os_rows(rows, variant="current", platform="linux/amd64"):
     ]
 
 
-def numbers(rows) -> dict[str, object]:
+def numbers(all_rows) -> dict[str, object]:
     n: dict[str, object] = {}
+    # main dataset: amd64 containers + macOS live; arm64 and cloud VM images are robustness checks
+    rows = [
+        x
+        for x in all_rows
+        if (x.get("platform") or "linux/amd64") in ("linux/amd64", "darwin/arm64") and x.get("kind") != "cloud"
+    ]
     cur = os_rows(rows)
     base = os_rows(rows, "base")
     apps = [x for x in rows if x.get("kind") == "app" and x.get("status") == "ok"]
@@ -114,6 +120,54 @@ def numbers(rows) -> dict[str, object]:
     n["AccTlsPct"] = round(100 * a / t) if t else 0
     a, t = agree("o_sshd_pq", "w_ssh_pq", ok)
     n["AccWireAgree"], n["AccWireTotal"] = a, t
+
+    # head-to-head: aclater/pqc-readiness run offline on the same root filesystems
+    h2h = [x for x in ok if (x.get("kind") or "os") in ("os", "hardening") and b(x.get("b_ok"))]
+    n["PqrRuns"] = len(h2h)
+    bv = sorted({x.get("b_version") for x in h2h if x.get("b_version")})
+    n["PqrVersion"] = (bv[0].split(",")[0].split(" v")[-1] if bv else "?")
+    for key, (bk, sk, ok_) in {
+        "Sshd": ("b_sshd_pq", "s_sshd_pq", "o_sshd_pq"),
+        "SshdFirst": ("b_sshd_pq_first", "s_sshd_pq_first", "o_sshd_pq_first"),
+        "Tls": ("b_tls_pq_first", "s_tls_pq_first", "o_tls_negotiated_pq"),
+    }.items():
+        truth = [x for x in h2h if b(x.get(ok_)) is not None]
+        n[f"H2h{key}Truth"] = len(truth)
+        for who, col in (("Base", bk), ("Tool", sk)):
+            ans = [x for x in truth if b(x.get(col)) is not None]
+            n[f"H2h{key}{who}Answered"] = len(ans)
+            n[f"H2h{key}{who}Agree"] = sum(b(x.get(col)) == b(x.get(ok_)) for x in ans)
+    n["H2hDenylistMissed"] = sum(
+        1 for x in h2h if x.get("profile") == "cis-denylist" and b(x.get("o_sshd_pq")) is not None and b(x.get("b_sshd_pq")) is None
+    )
+
+    # arm64 robustness check: same image and variant on linux/arm64
+    keys = ("o_sshd_pq", "o_sshd_pq_first", "o_ssh_negotiated", "o_tls_negotiated", "o_keygen_default")
+    amd = {(x["id"], x["variant"]): x for x in ok if (x.get("kind") or "os") == "os"}
+    arm = [
+        x
+        for x in all_rows
+        if x.get("platform") == "linux/arm64" and x.get("status") == "ok" and (x.get("kind") or "os") == "os"
+    ]
+    pairs = [(x, amd[(x["id"], x["variant"])]) for x in arm if (x["id"], x["variant"]) in amd]
+    n["ArmRuns"] = len([x for x in all_rows if x.get("platform") == "linux/arm64" and (x.get("kind") or "os") == "os"])
+    n["ArmOK"] = len(arm)
+    n["ArmPairs"] = len(pairs)
+    n["ArmSame"] = sum(all(u.get(k) == v.get(k) for k in keys) for u, v in pairs)
+    n["ArmVersionDiff"] = sum(
+        (u.get("o_openssl"), u.get("o_openssh")) != (v.get("o_openssl"), v.get("o_openssh")) for u, v in pairs
+    )
+
+    # cloud VM images versus the container image of the same release
+    cl = [x for x in all_rows if x.get("kind") == "cloud" and x.get("status") == "ok"]
+    cur_by = {x["id"]: x for x in cur}
+    cpairs = [(x, cur_by.get(x.get("container_id"))) for x in cl]
+    cpairs = [(u, v) for u, v in cpairs if v]
+    n["CloudImages"] = len([x for x in all_rows if x.get("kind") == "cloud"])
+    n["CloudOK"] = len(cl)
+    n["CloudPairs"] = len(cpairs)
+    n["CloudSameSsh"] = sum(ssh_state(u) == ssh_state(v) for u, v in cpairs)
+    n["CloudSameTls"] = sum(tls_state(u) == tls_state(v) for u, v in cpairs)
 
     n["BaseImages"] = len(base)
     n["BaseWithSshd"] = sum(1 for x in base if x.get("s_openssh"))
