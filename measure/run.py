@@ -100,6 +100,42 @@ def variants_for(entry: dict, wanted: list[str]) -> list[str]:
     return [x for x in v if x in wanted]
 
 
+# --- baseline scanner (head-to-head) ---------------------------------------------
+def baseline_scan(pyz: str, root: str) -> dict:
+    """Run aclater/pqc-readiness offline on the same root filesystem and keep the
+    fields that answer the same questions as qdaycheck's static view."""
+    try:
+        p = subprocess.run(
+            [sys.executable, pyz, "--root", root, "--json"],
+            capture_output=True, text=True, timeout=300,
+        )
+        doc = json.loads(p.stdout)
+    except Exception as ex:  # noqa: BLE001
+        return {"ok": False, "error": str(ex)[-300:]}
+
+    def get(*path):
+        cur = doc
+        for k in path:
+            if not isinstance(cur, dict):
+                return None
+            cur = cur.get(k)
+        return cur
+
+    groups = get("openssl", "config", "default_groups") or []
+    return {
+        "ok": True,
+        "tool_version": "pqc-readiness v2.4.0, schema " + str(get("schema_version")),
+        "sshd_pqc_offered": get("sshd", "pqc_offered"),
+        "sshd_pqc_first": get("sshd", "pqc_first"),
+        "sshd_first_kex": get("sshd", "first_kex"),
+        "sshd_kex_source": get("sshd", "kex_source"),
+        "tls_pqc_default": get("openssl", "config", "pqc_key_exchange_by_default"),
+        "tls_first_group": groups[0] if groups else None,
+        "openssl_version": get("openssl", "version"),
+        "openssh_version": get("ssh_pqc", "version"),
+    }
+
+
 # --- oracle output -------------------------------------------------------------
 def parse_sections(text: str) -> dict[str, str]:
     out: dict[str, str] = {}
@@ -295,6 +331,8 @@ class Job:
             self.result["signing_keys"] = signkeys.scan_root(root)
             report["facts"].pop("certs", None)  # large and identical across a family; keep summary
             self.result["static"] = report
+            if os.environ.get("QD_BASELINE_PYZ"):
+                self.result["baseline"] = baseline_scan(os.environ["QD_BASELINE_PYZ"], root)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 

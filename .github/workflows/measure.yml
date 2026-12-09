@@ -53,6 +53,11 @@ jobs:
           sudo systemctl restart docker && docker info --format '{{.RegistryConfig.Mirrors}}'
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - name: Baseline scanner for the head-to-head (aclater/pqc-readiness, pinned release)
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/pqc-readiness.pyz" https://github.com/aclater/pqc-readiness/releases/download/v2.4.0/pqc-readiness.pyz
+          sha256sum "$RUNNER_TEMP/pqc-readiness.pyz"
+          echo "QD_BASELINE_PYZ=$RUNNER_TEMP/pqc-readiness.pyz" >> "$GITHUB_ENV"
       - name: Measure
         run: >-
           uv run python measure/run.py ${{ inputs.corpus || 'measure/corpus/os.yaml measure/corpus/arch.yaml measure/corpus/apps.yaml measure/corpus/hardening.yaml' }}

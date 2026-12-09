@@ -56,6 +56,12 @@ def row(r: dict) -> dict:
     out = {
         "id": r["id"],
         "platform": r.get("platform"),
+        "container_id": (r.get("target") or {}).get("container_id"),
+        "b_ok": (r.get("baseline") or {}).get("ok"),
+        "b_sshd_pq": (r.get("baseline") or {}).get("sshd_pqc_offered"),
+        "b_sshd_pq_first": (r.get("baseline") or {}).get("sshd_pqc_first"),
+        "b_tls_pq_first": (r.get("baseline") or {}).get("tls_pqc_default"),
+        "b_version": (r.get("baseline") or {}).get("tool_version"),
         "variant": r["variant"],
         "distro": t.get("distro"),
         "release": t.get("release"),
