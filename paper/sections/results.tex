@@ -131,27 +131,38 @@ most hosts will never receive.
   \IfFileExists{generated/fig-hardening.pdf}{\includegraphics[width=0.8\textwidth]{generated/fig-hardening.pdf}}{\fbox{figure pending}}
   \caption{SSH key exchange negotiated by each distribution's default client after applying each
   hardening profile, against the distribution's default (first column). n/a: the profile does
-  not target that distribution family.}
+  not target that distribution family; no sshd: the profile's list stops \texttt{sshd} from starting.}
   \label{fig:hardening}
 \end{figure*}
 
 Security baselines are the main way administrators change SSH algorithms, and they are applied
-by configuration management at scale. Figure~\ref{fig:hardening} shows what eight published
-profiles do on current releases. Hardening turns a PQ handshake into a classical one in
-\nHardLost of \nHardRuns configurations. Three behaviours appear.
+by configuration management at scale. Figure~\ref{fig:hardening} shows what \nHardProfiles published
+profiles do on current releases: guidance from DISA, CIS, Mozilla, the ComplianceAsCode project
+(the SCAP Security Guide that OpenSCAP and Red Hat's compliance tooling apply), dev-sec's Ansible
+and Chef roles, ssh-audit, a widely used hardening script, and the RHEL crypto policies.
+Hardening turns a PQ handshake into a classical one in \nHardLost of \nHardRuns configurations;
+\nHardProfilesNoPQ of the \nHardProfiles profiles never yield PQ on any release. Four behaviours appear.
 
 \paragraph{Classical allow lists remove PQ everywhere.} The DISA STIG for Ubuntu~24.04, the CIS
-allow list, and Mozilla's ``Modern'' OpenSSH guidance enumerate permitted algorithms and predate
-PQ defaults. Applied to any current release, they remove every PQ exchange. The STIG also moves
+allow list, Mozilla's ``Modern'' OpenSSH guidance, ComplianceAsCode's FIPS, STIG, and CIS
+Ubuntu~22.04 values, dev-sec's Chef role, and the hardening script enumerate permitted
+algorithms and predate PQ defaults. Applied to any current release, they remove every PQ exchange. The STIG also moves
 the connection from Curve25519 to NIST P-256. These are the guides an organisation follows to
 \emph{increase} security, and on these releases they reduce protection against recorded-traffic
 attacks.
 
-\paragraph{Pinned \texttt{sntrup761} loses ML-KEM and breaks RHEL.} The dev-sec Ansible collection
-and ssh-audit's guide do include PQ, but only \texttt{sntrup761}. On Debian~13 and Ubuntu~26.04
+\paragraph{Pinned \texttt{sntrup761} loses ML-KEM and breaks RHEL.} The dev-sec Ansible collection,
+ssh-audit's guide, and ComplianceAsCode's CIS Ubuntu~24.04 and Debian~12 value do include PQ,
+but only \texttt{sntrup761}. On Debian~13 and Ubuntu~26.04
 this replaces ML-KEM with the older KEM. On the RHEL family and Fedora~44, whose policy-built
 clients do not speak \texttt{sntrup761}, the connection falls back to Curve25519: the guide's
 server offers only a PQ algorithm the distribution's own client cannot use.
+
+\paragraph{Guides are starting to catch up, with a catch.} ComplianceAsCode's newest CIS value, for
+Debian~13, puts \texttt{mlkem768x25519-sha256} first and yields ML-KEM wherever OpenSSH knows it.
+On Ubuntu~24.04 (OpenSSH~9.6), which does not, the same list is rejected and \texttt{sshd} does
+not start; on Rocky~9 the server offers ML-KEM but the policy-built client does not, so the
+connection is classical. A forward-looking list must therefore be written per OpenSSH version.
 
 \paragraph{Deny lists and policies keep PQ.} CIS's deny-list form removes only weak algorithms
 and so keeps upstream's PQ default. The \texttt{FUTURE} policy keeps ML-KEM. \texttt{FIPS}

@@ -203,6 +203,12 @@ def numbers(all_rows) -> dict[str, object]:
     ]
     n["HardLost"] = len(lost)
     n["HardProfiles"] = len({x.get("profile") for x in hard})
+    n["HardBroken"] = sum(1 for x in hard if not x.get("o_ssh_negotiated"))
+    byp = {}
+    for x in hard:
+        byp.setdefault(x["profile"], []).append(is_pq(x.get("o_ssh_negotiated") or ""))
+    n["HardProfilesNoPQ"] = sum(1 for v in byp.values() if not any(v))
+    n["HardProfilesKeepAll"] = sum(1 for v in byp.values() if all(v))
 
     kg = Counter(x.get("o_keygen_default") for x in cur if x.get("o_keygen_default"))
     n["KeygenRsa"] = kg.get("ssh-rsa", 0)
@@ -308,13 +314,14 @@ def fig_hardening(rows, path):
         "mlkem": (C_PQ, "ML-KEM"),
         "sntrup": ("#84b9f3", "sntrup"),
         "classical": (C_OFF, "classical"),
+        "fail": ("#555555", "no sshd"),
     }
     fig, ax = plt.subplots(figsize=(7.0, 0.28 * len(targets) + 1.1))
     for i, t in enumerate(targets):
         vals = [st((cur.get(t) or {}).get("o_ssh_negotiated"))]
         for p in profiles:
             m = [x for x in hard if (x["distro"], x["release"]) == t and x["profile"] == p]
-            vals.append(st(m[0].get("o_ssh_negotiated")) if m else None)
+            vals.append((st(m[0].get("o_ssh_negotiated")) or "fail") if m else None)
         for j, v in enumerate(vals):
             if v is None:
                 ax.text(j, i, "n/a", ha="center", va="center", fontsize=5.5, color="#999999")

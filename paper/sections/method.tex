@@ -130,8 +130,10 @@ list, and probe each.
 
 \paragraph{Hardening.} We apply \nHardProfiles published hardening profiles to current releases of
 seven distributions: the DISA STIG for Ubuntu~24.04, the CIS benchmark's allow-list and deny-list
-recommendations, Mozilla's OpenSSH guidelines, the dev-sec Ansible hardening collection, ssh-audit's
-Ubuntu~24.04 guide, and the crypto-policy \texttt{FUTURE} and \texttt{FIPS} profiles.
+recommendations, Mozilla's OpenSSH guidelines, five values from ComplianceAsCode's SCAP Security Guide (FIPS,
+STIG, and its CIS values for Ubuntu~22.04, Ubuntu~24.04, and Debian~13), the dev-sec Ansible
+and Chef roles, ssh-audit's Ubuntu~24.04 guide, the konstruktoid hardening script, and the
+crypto-policy \texttt{FUTURE} and \texttt{FIPS} profiles.
 Appendix~\ref{app:profiles} gives each profile's exact setting and source.
 
 \paragraph{macOS.} macOS has no container images. We scan GitHub's macOS~15 and~26 runners and a
