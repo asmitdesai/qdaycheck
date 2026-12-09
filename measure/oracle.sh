@@ -95,4 +95,5 @@ if [ -n "$QD_CH_TOKEN" ]; then
 fi
 sec end
 echo QD-READY
+[ -n "$QD_NOSLEEP" ] && exit 0
 exec sleep 900

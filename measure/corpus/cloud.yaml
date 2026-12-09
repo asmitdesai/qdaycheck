@@ -16,6 +16,7 @@ images:
   container_id: ubuntu-24.04
   index: https://cloud-images.ubuntu.com/releases/noble/release/
   pattern: 'ubuntu-24\.04-server-cloudimg-amd64-root\.tar\.xz'
+  boot_pattern: 'ubuntu-24\.04-server-cloudimg-amd64\.img'
   format: rootfs-tar
 - distro: ubuntu
   release: '26.04'
@@ -25,6 +26,7 @@ images:
   container_id: ubuntu-26.04
   index: https://cloud-images.ubuntu.com/releases/resolute/release/
   pattern: 'ubuntu-26\.04-server-cloudimg-amd64-root\.tar\.xz'
+  boot_pattern: 'ubuntu-26\.04-server-cloudimg-amd64\.img'
   format: rootfs-tar
 - distro: debian
   release: '12'
@@ -34,6 +36,7 @@ images:
   container_id: debian-12
   index: https://cloud.debian.org/images/cloud/bookworm/latest/
   pattern: 'debian-12-genericcloud-amd64\.tar\.xz'
+  boot_pattern: 'debian-12-genericcloud-amd64\.qcow2'
   format: raw-tar
 - distro: debian
   release: '13'
@@ -43,6 +46,7 @@ images:
   container_id: debian-13
   index: https://cloud.debian.org/images/cloud/trixie/latest/
   pattern: 'debian-13-genericcloud-amd64\.tar\.xz'
+  boot_pattern: 'debian-13-genericcloud-amd64\.qcow2'
   format: raw-tar
 - distro: fedora
   release: '44'
