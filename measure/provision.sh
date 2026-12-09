@@ -70,7 +70,7 @@ debian_snapshot() {
 apt_install() {
   export DEBIAN_FRONTEND=noninteractive
   APTOPT="-o Acquire::Check-Valid-Until=false -o Acquire::AllowInsecureRepositories=true -o APT::Get::AllowUnauthenticated=true -o Acquire::Retries=3"
-  apt-get $APTOPT update && apt-get $APTOPT install -y openssh-server openssh-client openssl ca-certificates
+  apt-get $APTOPT update && apt-get $APTOPT install -y --allow-downgrades openssh-server openssh-client openssl ca-certificates
 }
 
 case "$FAMILY" in
@@ -96,7 +96,8 @@ dnf|yum)
   if [ "$POCKET" = ga ]; then
     # release-day state: the GA repo only, with installed packages synced down to it
     DNFOPT="--disablerepo=updates*"
-    $PM -y $DNFOPT distro-sync || log "ga distro-sync failed"
+    $PM -y $DNFOPT --allowerasing distro-sync || $PM -y $DNFOPT --allowerasing --skip-broken distro-sync \
+      || log "ga distro-sync failed"
   fi
   $PM -y $DNFOPT install $pkgs || {
     # Fedora EOL -> archives; CentOS EOL -> vault
@@ -111,7 +112,7 @@ dnf|yum)
         -e 's|^#\?baseurl=https\?://mirror\.centos\.org|baseurl=https://vault.centos.org|' "$f"
     done
     log "dnf/yum eol archive mirror"
-    [ "$POCKET" = ga ] && { $PM -y $DNFOPT distro-sync || log "ga distro-sync failed"; }
+    [ "$POCKET" = ga ] && { $PM -y $DNFOPT --allowerasing distro-sync || log "ga distro-sync failed"; }
     $PM -y $DNFOPT install $pkgs
   } ;;
 tdnf)
