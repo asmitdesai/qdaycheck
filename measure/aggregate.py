@@ -183,6 +183,17 @@ def row(r: dict) -> dict:
     out["tls_capable_but_off"] = (
         bool(out["o_tls_mlkem_capable"]) and out["o_tls_negotiated_pq"] is False
     )
+    # Client side: what each installed TLS client offered to our recorder (None = no hello seen)
+    cl = r.get("clients") or {}
+    hellos = cl.get("hellos") or {}
+    out["cl_have"] = " ".join(cl.get("have") or [])
+    for c in ("curl", "wget", "python3", "openssl", "apt", "dnf", "yum", "zypper", "apk", "pacman", "git"):
+        hh = hellos.get(c)
+        out[f"cl_{c}"] = None if not hh or hh.get("error") else (
+            "pq" if hh.get("pq_key_share") else ("pq-hrr" if hh.get("pq_offered") else "classical")
+        )
+    pm = [out[f"cl_{c}"] for c in ("apt", "dnf", "yum", "zypper", "apk", "pacman") if out[f"cl_{c}"]]
+    out["cl_pkgmgr"] = pm[0] if pm else None
     return out
 
 

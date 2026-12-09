@@ -46,6 +46,7 @@ from qdaycheck.host import Host
 from qdaycheck.image import _safe_members
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import clienthello  # noqa: E402
 import signkeys  # noqa: E402
 import tlsstacks  # noqa: E402
 
@@ -53,7 +54,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROVISION = os.path.join(HERE, "provision.sh")
 ORACLE = os.path.join(HERE, "oracle.sh")
 PROVISION_TIMEOUT = 1200
-ORACLE_TIMEOUT = 90
+ORACLE_TIMEOUT = 300
+CLIENTS = ["curl", "wget", "python3", "openssl", "apt", "dnf", "yum", "zypper", "apk", "pacman", "git"]
+RECORDER = None  # clienthello.Recorder, started in main()
 
 
 def now() -> str:
@@ -338,8 +341,15 @@ class Job:
 
     def _oracle_and_wire(self) -> None:
         name = self.cname + "-o"
+        token = re.sub(r"[^a-z0-9]+", "-", self.key.lower()).strip("-")[:40] + f"-{os.getpid()}"
+        ch: list[str] = []
+        if RECORDER is not None:
+            ch = ["-e", f"QD_CH_TOKEN={token}", "-e", f"QD_CH_PORT={RECORDER.port}"]
+            for c in CLIENTS:
+                ch += ["--add-host", f"{c}-{token}.qd.test:host-gateway"]
         sh(
             ["docker", "run", "-d", "--name", name, "--platform", self.platform]
+            + ch
             + ["-p", "127.0.0.1::22", "-p", "127.0.0.1::4433"]
             + [
                 "-v",
@@ -375,6 +385,13 @@ class Job:
                 else:
                     wire["tls"] = tlsprobe.probe("127.0.0.1", int(hp[1]), timeout=5).to_dict()
             self.result["wire"] = wire
+            if RECORDER is not None:
+                time.sleep(1)
+                self.result["clients"] = {
+                    "have": re.findall(r"^have (\S+)", sections.get("clients", ""), re.M),
+                    "hellos": RECORDER.take(token),
+                    "log": sections.get("clients", "")[-3000:],
+                }
         finally:
             sh(["docker", "rm", "-f", name], check=False)
 
@@ -392,6 +409,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--platform", default="linux/amd64")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--list", action="store_true", help="print the jobs and exit")
+    ap.add_argument("--no-clients", action="store_true", help="skip the client ClientHello probe")
+    ap.add_argument("--clients-port", type=int, default=4443)
     a = ap.parse_args(argv)
 
     if not shutil.which("docker"):
@@ -414,6 +433,9 @@ def main(argv: list[str] | None = None) -> int:
             print(j.key, j.e["image"])
         return 0
     print(f"{len(jobs)} jobs, {a.jobs} at a time", flush=True)
+    global RECORDER
+    if not a.no_clients:
+        RECORDER = clienthello.Recorder(port=a.clients_port)
 
     import threading
     from collections import Counter

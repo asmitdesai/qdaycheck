@@ -48,6 +48,47 @@ ssh -vv -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/
 sec tls-negotiated
 echo Q | openssl s_client -connect 127.0.0.1:4433 2>&1 </dev/null \
   | grep -E 'Protocol|Cipher is|group|Server Temp Key|Peer Temp Key|Peer signature type|New, ' 
+# What this OS's everyday TLS clients offer to a server that supports ML-KEM.
+# The harness listens on the host at $QD_CH_PORT and records each ClientHello by
+# SNI (<client>-<token>.qd.test, mapped to the host with --add-host); it sends a
+# handshake_failure, so every client here fails right after its hello.
+if [ -n "$QD_CH_TOKEN" ]; then
+  T="$QD_CH_TOKEN"; P="$QD_CH_PORT"
+  h() { echo "$1-$T.qd.test"; }
+  to() { if command -v timeout >/dev/null 2>&1; then timeout 30 "$@"; else "$@"; fi; }
+  sec clients
+  for c in curl wget python3 openssl apt-get dnf yum zypper apk pacman git; do
+    command -v "$c" >/dev/null 2>&1 && echo "have $c"
+  done
+  command -v curl >/dev/null 2>&1 && to curl -sS -o /dev/null --max-time 10 "https://$(h curl):$P/" 2>&1 | head -2
+  command -v wget >/dev/null 2>&1 && to wget -q -T 10 -t 1 -O /dev/null "https://$(h wget):$P/" 2>&1 | head -2
+  command -v python3 >/dev/null 2>&1 && to python3 -c "import urllib.request;urllib.request.urlopen('https://$(h python3):$P/',timeout=10)" 2>&1 | tail -1
+  command -v openssl >/dev/null 2>&1 && echo Q | to openssl s_client -connect "$(h openssl):$P" -servername "$(h openssl)" 2>&1 </dev/null | head -2
+  if command -v apt-get >/dev/null 2>&1; then
+    echo "deb [trusted=yes] https://$(h apt):$P/ qd main" > /tmp/qd-apt.list
+    to apt-get -o Acquire::Retries=0 -o Dir::Etc::sourcelist=/tmp/qd-apt.list -o Dir::Etc::sourceparts=- \
+      -o APT::Get::List-Cleanup=0 update 2>&1 | tail -2
+  fi
+  mkdir -p /tmp/qdrepo
+  printf '[qd]\nname=qd\nbaseurl=https://%s:%s/\ngpgcheck=0\nenabled=1\nskip_if_unavailable=0\n' "$(h dnf)" "$P" > /tmp/qdrepo/qd.repo
+  if command -v dnf >/dev/null 2>&1; then
+    to dnf -y --setopt=reposdir=/tmp/qdrepo --setopt=qd.retries=0 makecache 2>&1 | tail -2
+  elif command -v yum >/dev/null 2>&1; then
+    sed -i "s/$(h dnf)/$(h yum)/" /tmp/qdrepo/qd.repo
+    to yum -y --setopt=reposdir=/tmp/qdrepo --setopt=qd.retries=0 makecache 2>&1 | tail -2
+  fi
+  if command -v zypper >/dev/null 2>&1; then
+    mkdir -p /tmp/qdzr
+    printf '[qd]\nname=qd\nbaseurl=https://%s:%s/\nenabled=1\ngpgcheck=0\nautorefresh=1\n' "$(h zypper)" "$P" > /tmp/qdzr/qd.repo
+    to zypper --non-interactive --no-gpg-checks --reposd-dir /tmp/qdzr refresh 2>&1 | tail -2
+  fi
+  command -v apk >/dev/null 2>&1 && to apk --repositories-file /dev/null -X "https://$(h apk):$P/" update 2>&1 | tail -2
+  if command -v pacman >/dev/null 2>&1; then
+    printf '[options]\nArchitecture = auto\nSigLevel = Never\n[qd]\nServer = https://%s:%s/\n' "$(h pacman)" "$P" > /tmp/qdpac.conf
+    to pacman -Sy --noconfirm --config /tmp/qdpac.conf --dbpath /tmp/qdpacdb 2>&1 | tail -2
+  fi
+  command -v git >/dev/null 2>&1 && to git ls-remote "https://$(h git):$P/x" 2>&1 | tail -1
+fi
 sec end
 echo QD-READY
 exec sleep 900
