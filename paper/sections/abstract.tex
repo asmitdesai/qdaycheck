@@ -11,8 +11,10 @@ hosts. For each image we record three independent views: the static scan, the ru
 own answer including a real default-client-to-default-server handshake, and an external wire probe.
 PQ is often \emph{capable but off}: \nSshOff of \nSshCapable images whose OpenSSH supports a PQ key
 exchange do not prefer it, and \nTlsOff of \nTlsCapable images with an ML-KEM-capable OpenSSL do
-not negotiate it. The system-wide crypto policy explains most of these cases. Widely used
-hardening guides, including the DISA STIG, a CIS allow list, and Mozilla's OpenSSH guidance,
+not negotiate it. The system-wide crypto policy explains most of these cases, and it reaches the
+host's outbound traffic too: package managers offered ML-KEM exactly when the system default did,
+in all \nClPkgAgreeTotal images we checked. Widely used
+hardening guides, including the DISA STIG, CIS, ComplianceAsCode, and Mozilla's OpenSSH guidance,
 turn a PQ handshake into a classical one in \nHardLost of \nHardRuns hardened configurations.
 Only \nSignPQ of \nSignImages distribution images trust a PQ package-signing key. The static scan
 agreed with the running software in 98\% (SSH) and 99\% (TLS) of cases; every disagreement traced

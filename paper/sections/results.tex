@@ -221,6 +221,38 @@ Java 25 (Temurin, Corretto) & & \\
 \end{tabular}
 \end{table}
 
+\subsection{Clients: what a host sends out}
+\label{sec:clients}
+
+Harvest-now-decrypt-later targets recorded traffic in both directions, and much of a server's
+outbound TLS comes from its package manager and scripting tools. We therefore recorded the
+ClientHello that each installed client sends to a server that accepts ML-KEM
+(\S\ref{sec:method}). Of \nClImages current images with at least one client, \nClAllPQ offer PQ from
+every client and \nClNonePQ from none; most of the latter simply predate OpenSSL~3.5.
+
+\begin{table}[t]
+\small
+\caption{Key exchange offered by each client of the newest release of each distribution to a
+server that accepts ML-KEM. PQ: a hybrid ML-KEM key share; PQ$^\ast$: listed, but only reached
+after a HelloRetryRequest; cl.: classical only; --: not installed by default.}
+\label{tab:clients}
+\resizebox{\columnwidth}{!}{\input{generated/tab-clients.tex}}
+\end{table}
+
+\paragraph{Package managers follow the system default.} The package manager's offer matched the
+default OpenSSL handshake in all \nClPkgAgree of \nClPkgAgreeTotal images with both
+(Table~\ref{tab:clients}): \texttt{apt}, \texttt{dnf}, \texttt{yum}, \texttt{zypper}, and
+\texttt{apk} link the system TLS library and inherit its configuration, crypto policy included.
+The consequence of RQ2 therefore reaches beyond \texttt{sshd}: on RHEL~9, its rebuilds, and
+Amazon Linux~2023, package downloads, \texttt{curl}, and Python's \texttt{urllib} all offer
+only classical groups, although the same OpenSSL build offers ML-KEM on RHEL~10. Of \nClPkgCapable
+images whose OpenSSL can do ML-KEM, \nClPkgCapableClassical download packages classically.
+
+\paragraph{A second TLS stack.} The \nClMixed images whose clients disagree are Ubuntu~25.10 and
+26.04: \texttt{apt}, Python, and \texttt{openssl} offer ML-KEM, but the default \texttt{wget}, linked
+against GnuTLS rather than OpenSSL, offers only classical groups. A host's posture is per
+library, not per host, and a scanner that inspects only OpenSSL would miss this.
+
 \subsection{macOS}
 \label{sec:macos}
 

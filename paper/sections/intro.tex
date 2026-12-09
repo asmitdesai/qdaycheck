@@ -48,7 +48,12 @@ ground truth and measure the scanner against it.
     distribution images with a PQ-capable OpenSSH do not prefer PQ; \nSshOffPolicy of these come
     from the crypto-policy \texttt{DEFAULT} profile used by Fedora, RHEL and its rebuilds, Amazon
     Linux, and SUSE. For TLS, \nTlsOff of \nTlsCapable ML-KEM-capable images do not negotiate it,
-    \nTlsOffPolicy because of the same policy (\S\ref{sec:capable}).
+    \nTlsOffPolicy because of the same policy (\S\ref{sec:capable}). RHEL~9 and~10 ship identical
+    OpenSSH and OpenSSL builds; only the policy makes one classical and the other PQ.
+  \item \textbf{Clients inherit the policy.} Package managers, \texttt{curl}, and Python offer
+    ML-KEM exactly when the system default does, so on RHEL~9 and Amazon Linux~2023 even package
+    downloads are classical; a second TLS library (GnuTLS in Ubuntu's \texttt{wget}) can lag
+    on an otherwise PQ host (\S\ref{sec:clients}).
   \item \textbf{Hardening guides remove PQ.} Applying \nHardProfiles published hardening profiles
     to current releases turns a PQ handshake into a classical one in \nHardLost of \nHardRuns
     configurations. Guides written before PQ defaults pin classical allow lists; guides that do

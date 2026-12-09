@@ -124,6 +124,14 @@ total & \nImages & & \\
 categories: web servers and proxies, databases, cloud-native infrastructure, language runtimes, and
 self-hosted applications. We scan them as published, since their TLS stack is part of the image.
 
+\paragraph{Clients.} Inside each running image we point every installed TLS client
+(\texttt{openssl s\_client}, \texttt{curl}, \texttt{wget}, Python's \texttt{urllib}, and the package
+manager, configured with a temporary repository) at a listener on the host that records the
+ClientHello and aborts the handshake. Each client uses its own host name, so the SNI identifies it.
+A client that offers a PQ group in \texttt{supported\_groups} will use it against a server that
+prefers it, so the offer is what decides whether its traffic is protected; no certificate or
+completed handshake is needed. \texttt{apt} before 1.5 has no built-in HTTPS and is not measured.
+
 \paragraph{Live servers.} We start 18 servers from their official images with a minimal TLS
 configuration (a certificate and nothing else), plus one variant with Mozilla's recommended curve
 list, and probe each.
