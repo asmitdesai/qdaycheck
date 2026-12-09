@@ -233,10 +233,14 @@ and so keeps upstream's PQ default. The \texttt{FUTURE} policy keeps ML-KEM wher
 and adds no PQ on EL9. \texttt{FIPS}
 yields \texttt{mlkem768nistp256} on EL10 and Fedora~44, but classical ECDH P-256 on EL9.
 
-\paragraph{TLS.} The same pattern holds for TLS. nginx with a certificate and nothing else accepts
-ML-KEM from OpenSSL~3.5; adding the curve list from Mozilla's server-side TLS guidance
-(\texttt{ssl\_ecdh\_curve X25519:prime256v1:secp384r1}), which Mozilla's configuration generator
-emits, makes the same server refuse it.
+\paragraph{TLS.} The same pattern holds for TLS, and shows a guide catching up. nginx, Apache
+httpd, and HAProxy with a certificate and nothing else accept ML-KEM from OpenSSL~3.5. Adding the
+curve list of Mozilla's server-side TLS guidelines up to version~5.7
+(\texttt{X25519:prime256v1:secp384r1}), which its configuration generator emitted for years and
+which many deployed configurations copy, makes all three refuse it. Version~5.8 (May 2026), now
+maintained at \texttt{tlsref.org}, prepends \texttt{X25519MLKEM768}~\cite{tlsref}; with that list all
+three accept ML-KEM again. Configurations generated before May 2026 keep the old list until someone
+regenerates them.
 
 \subsection{Applications and live servers}
 \label{sec:apps}
@@ -263,8 +267,8 @@ only PQ-by-default stacks (among those with a known default), and with no OpenSS
 \resizebox{\columnwidth}{!}{\input{generated/tab-apps.tex}}
 \end{table}
 
-Table~\ref{tab:live} shows what happens when servers actually run. 15 of the 18 runs accept ML-KEM with a
-minimal configuration. Envoy, Java~21, and nginx with Mozilla's curve list do not. Envoy's BoringSSL supports
+Table~\ref{tab:live} shows what happens when servers actually run. Of the 17 servers with a minimal
+configuration, 15 accept ML-KEM; Envoy and Java~21 do not. Envoy's BoringSSL supports
 \texttt{X25519MLKEM768}; the cause is Envoy's own default \texttt{ecdh\_curves} list, which omits
 it. Java~25.0.5 from two vendors accepts it: Oracle brought JEP~527's hybrid key exchange to JDK~25
 in the October 2026 update~\cite{oracle-jdk-pq}. Notably, the \texttt{amazoncorretto:latest} tag still points
@@ -273,7 +277,8 @@ to Java~8.
 \begin{table}[t]
 \small
 \caption{Servers started from official images with only a certificate: does the server accept
-\texttt{X25519MLKEM768}?}
+\texttt{X25519MLKEM768}? Bottom row: the same servers with Mozilla's curve list before (5.7) and
+after (5.8) it added \texttt{X25519MLKEM768}.}
 \label{tab:live}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{lll}
@@ -282,9 +287,11 @@ accepts ML-KEM & no & \\
 \midrule
 Caddy, Traefik, Vault, Go & Envoy (default \texttt{ecdh\_curves}) & \\
 nginx, OpenResty, httpd, HAProxy & Java 21 (Temurin) & \\
-Redis, Valkey, Mosquitto & nginx + Mozilla curves & \\
+Redis, Valkey, Mosquitto & & \\
 Node.js, Python & & \\
 Java 25 (Temurin, Corretto) & & \\
+\midrule
+nginx, httpd, HAProxy + Mozilla 5.8 list & nginx, httpd, HAProxy + Mozilla 5.7 list & \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -302,8 +309,7 @@ every client and \nClNonePQ from none; most of the latter simply predate OpenSSL
 \small
 \caption{Key exchange offered by each client of the newest release of each distribution to a
 server that accepts ML-KEM. PQ: a hybrid ML-KEM key share; cl.: classical only; --: not
-installed by default; n.p.: installed but not probed (our run did not yet cover \texttt{tdnf}).
-Photon's \texttt{yum} is a front end to \texttt{tdnf}.}
+installed by default; Photon's \texttt{yum} is a front end to \texttt{tdnf}.}
 \label{tab:clients}
 \resizebox{\columnwidth}{!}{\input{generated/tab-clients.tex}}
 \end{table}

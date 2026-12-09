@@ -148,7 +148,8 @@ def numbers(all_rows) -> dict[str, object]:
     rows = [
         x
         for x in all_rows
-        if (x.get("platform") or "linux/amd64") in ("linux/amd64", "darwin/arm64") and x.get("kind") != "cloud"
+        if (x.get("platform") or "linux/amd64") in ("linux/amd64", "darwin/arm64")
+        and x.get("kind") not in ("cloud", "cloud-boot")
     ]
     cur = os_rows(rows)
     base = os_rows(rows, "base")
@@ -283,6 +284,19 @@ def numbers(all_rows) -> dict[str, object]:
         for u, v in cpairs
     )
     n["CloudSameTls"] = sum(b(u.get("s_tls_pq_first")) == b(v.get("s_tls_pq_first")) for u, v in cpairs)
+    # booted cloud images (first boot under KVM, cloud-init) against the container of the same release
+    boot = [x for x in all_rows if x.get("kind") == "cloud-boot"]
+    bpairs = [(u, amd[(u["container_id"], "current")]) for u in boot
+              if u.get("status") == "ok" and (u.get("container_id"), "current") in amd]
+    n["BootImages"] = len(boot)
+    n["BootOK"] = sum(1 for x in boot if x.get("status") == "ok")
+    n["BootPairs"] = len(bpairs)
+    n["BootSameOffer"] = sum(b(u.get("o_sshd_pq")) == b(v.get("o_sshd_pq")) and
+                             b(u.get("o_sshd_pq_first")) == b(v.get("o_sshd_pq_first")) for u, v in bpairs)
+    n["BootSameSshNeg"] = sum((u.get("o_ssh_negotiated") or "").split("@")[0] == (v.get("o_ssh_negotiated") or "").split("@")[0]
+                              for u, v in bpairs)
+    n["BootSameTls"] = sum((u.get("o_tls_negotiated") or "") == (v.get("o_tls_negotiated") or "") for u, v in bpairs)
+    n["BootWireAgree"] = sum(b(u.get("w_ssh_pq")) == b(u.get("o_sshd_pq")) for u, _ in bpairs)
 
     client_numbers(rows, n)
     n["BaseImages"] = len(base)

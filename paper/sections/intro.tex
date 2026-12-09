@@ -66,7 +66,8 @@ equally; they describe what each release ships, not how many hosts run it (\S\re
     unhardened \texttt{sshd} offers PQ, \nHardLost (\nHardLostPct\%) no longer offer it. Guides written
     before PQ defaults pin classical allow lists; guides that do include PQ pin
     \texttt{sntrup761}, which RHEL-family clients cannot speak (\S\ref{sec:hardening}). The TLS
-    equivalent holds: Mozilla's widely copied curve list makes nginx refuse ML-KEM.
+    equivalent holds: the curve list Mozilla recommended until May 2026, still in many deployed
+    configurations, makes nginx, Apache, and HAProxy refuse ML-KEM; its current list fixes this.
   \item \textbf{Time to a stable release differs by an order of magnitude.} Ubuntu offered PQ in
     the release that shipped with OpenSSH's first PQ default, and Alpine within a month; both
     shipped ML-KEM within six months; Debian's first

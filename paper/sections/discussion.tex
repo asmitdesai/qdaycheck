@@ -29,9 +29,9 @@ equally, so an end-of-life Fedora counts as much as RHEL~9; our numbers say what
 how many hosts are affected. Joining our released banner and \texttt{KEXINIT} fingerprints
 (\S\ref{sec:banners}) with an Internet-wide SSH scan would attribute observed classical servers to
 releases and causes and turn these counts into prevalence estimates; we leave that join to future
-work. Container images may differ from cloud and VM images of the same release; a static scan of
-the official cloud images we checked agrees with their containers (\S\ref{sec:validity}), but we
-did not boot them. Adoption delays are measured to stable releases, not to development archives. Our main dataset is amd64; on arm64 the PQ outcomes are identical
+work. Container images may differ from cloud and VM images of the same release; the official cloud
+images we booted behave like their containers (\S\ref{sec:validity}), but provider-customised
+images (as GitHub's macOS runners show) can differ. Adoption delays are measured to stable releases, not to development archives. Our main dataset is amd64; on arm64 the PQ outcomes are identical
 (\S\ref{sec:validity}). Release-day state is
 reconstructed for three distributions; for others, an update may have changed a default after
 release, which Table~\ref{tab:delay} marks. Hardening profiles are applied as published on the

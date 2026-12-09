@@ -142,8 +142,9 @@ prefers it, so the offer is what decides whether its traffic is protected; no ce
 completed handshake is needed. \texttt{apt} before 1.5 has no built-in HTTPS and is not measured.
 
 \paragraph{Live servers.} We start 17 servers from their official images with a minimal TLS
-configuration (a certificate and nothing else), and nginx a second time with Mozilla's recommended
-curve list, and probe each (18 runs).
+configuration (a certificate and nothing else) and probe each. nginx, Apache httpd, and HAProxy
+also run twice more, with Mozilla's recommended curve list before and after it added
+\texttt{X25519MLKEM768}, written in each server's own directive (23 runs).
 
 \paragraph{Hardening.} We apply \nHardProfiles published hardening profiles to current releases of
 seven distributions, but each profile only to the OS family it targets (Ubuntu-specific guides to
@@ -220,13 +221,14 @@ artifact.
 
 \paragraph{Containers versus hosts.} Containers share the host kernel and have no init system, but
 neither affects SSH or TLS algorithm selection, which is configured in userland. Cloud and VM
-images may ship additional configuration (GitHub's macOS runners do, \S\ref{sec:macos}). As a
-partial check we imported the root filesystems of \nCloudImages official cloud images (Ubuntu,
-Debian, Fedora, AlmaLinux, Rocky) and ran the static scanner on them without booting them. Its
-verdict on whether \texttt{sshd} offers and prefers PQ matched that for the container image of the
-same release in \nCloudSameSsh of \nCloudPairs cases, and its verdict on the default TLS group in
-\nCloudSameTls. This is a static comparison, not oracle ground truth: configuration written at
-first boot (by cloud-init, for example) is not covered.
+images may ship additional configuration (GitHub's macOS runners do, \S\ref{sec:macos}). We
+therefore booted \nBootImages official cloud images (Ubuntu~24.04 and~26.04, Debian~12 and~13,
+Fedora~44, AlmaLinux~9 and~10, Rocky~10) under QEMU/KVM with a NoCloud seed that only creates a
+login user, let cloud-init finish its first boot, and ran the same oracle and wire probe on the
+running system. In all \nBootPairs, what \texttt{sshd} offers and prefers, the key exchange the
+default SSH client and server negotiate, and the default TLS group are identical to the container
+image of the same release, and the wire probe agrees with the oracle. A static scan of the same
+images' unbooted root filesystems also matched (\nCloudSameSsh of \nCloudPairs).
 
 \paragraph{Architecture.} We repeated the base and current variants on linux/arm64 runners.
 \nArmOK of \nArmRuns runs completed; most failures are old images that have no arm64 build. One
