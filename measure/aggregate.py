@@ -514,6 +514,8 @@ def main():
     for f in sorted(files):
         with open(f) as fh:
             r = json.load(fh)
+        if not isinstance(r, dict):
+            continue  # e.g. cloud-sources.json (provenance list)
         if r.get("schema") == "qdaycheck-measure/1":
             rows.append(row(r))
         elif r.get("schema") == "qdaycheck-live/1":
