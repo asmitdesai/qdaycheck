@@ -106,6 +106,7 @@ def row(r: dict) -> dict:
         # wire (qdaycheck probes from outside)
         "w_ssh_ok": ws.get("ssh"),
         "w_ssh_banner": ws.get("banner"),
+        "w_ssh_kex": ",".join(ws.get("kex") or []) or None,
         "w_ssh_pq": bool(ws.get("pq_offered")) if ws.get("ssh") else None,
         "w_ssh_pq_first": ws.get("pq_first") if ws.get("ssh") else None,
         "w_tls_ok": wt.get("tls"),
