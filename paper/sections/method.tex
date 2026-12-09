@@ -193,9 +193,10 @@ artifact.
 \paragraph{Containers versus hosts.} Containers share the host kernel and have no init system, but
 neither affects SSH or TLS algorithm selection, which is configured in userland. Cloud and VM
 images may ship additional configuration, so we also imported the root filesystems of
-\nCloudImages official cloud images (Ubuntu, Debian, Fedora, AlmaLinux, Rocky) and measured them
-the same way. Their SSH outcome matches the container image of the same release in
-\nCloudSameSsh of \nCloudPairs cases and their TLS outcome in \nCloudSameTls.
+\nCloudImages official cloud images (Ubuntu, Debian, Fedora, AlmaLinux, Rocky) and scanned
+them with the static scanner, which matched the oracle on every container run. Whether
+\texttt{sshd} offers and prefers PQ matches the container image of the same release in
+\nCloudSameSsh of \nCloudPairs cases, and the default TLS group in \nCloudSameTls.
 
 \paragraph{Architecture.} We repeated the base and current variants on linux/arm64 runners.
 \nArmOK of \nArmRuns runs completed; most failures are old images that have no arm64 build. In all

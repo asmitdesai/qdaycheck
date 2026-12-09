@@ -166,8 +166,13 @@ def numbers(all_rows) -> dict[str, object]:
     n["CloudImages"] = len([x for x in all_rows if x.get("kind") == "cloud"])
     n["CloudOK"] = len(cl)
     n["CloudPairs"] = len(cpairs)
-    n["CloudSameSsh"] = sum(ssh_state(u) == ssh_state(v) for u, v in cpairs)
-    n["CloudSameTls"] = sum(tls_state(u) == tls_state(v) for u, v in cpairs)
+    # cloud images are measured statically (they boot as VMs, not containers), so compare the
+    # static verdicts, which matched the oracle on every container run
+    n["CloudSameSsh"] = sum(
+        (b(u.get("s_sshd_pq")), b(u.get("s_sshd_pq_first"))) == (b(v.get("s_sshd_pq")), b(v.get("s_sshd_pq_first")))
+        for u, v in cpairs
+    )
+    n["CloudSameTls"] = sum(b(u.get("s_tls_pq_first")) == b(v.get("s_tls_pq_first")) for u, v in cpairs)
 
     n["BaseImages"] = len(base)
     n["BaseWithSshd"] = sum(1 for x in base if x.get("s_openssh"))
