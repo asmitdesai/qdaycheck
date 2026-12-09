@@ -11,7 +11,8 @@ which it keeps in a data file with sources. Every inventory item records whether
 
 \paragraph{Rules.} \tool evaluates 19 rules in four areas (Table~\ref{tab:rules}). Each finding
 carries a severity, the evidence with file and line, why it matters, and a fix. Findings combine
-into a 0--100 readiness score.
+into a 0--100 readiness score. This paper evaluates only the SSH and TLS rules; the certificate and
+trust-store rules are part of the tool but outside the scope of our measurement.
 
 \begin{table}[t]
 \small
@@ -25,10 +26,11 @@ SSH (9) & OpenSSH version supports PQ; sshd and ssh offer and prefer PQ key exch
   \texttt{KexAlgorithms} is set; host and user key algorithms and sizes; key inventory \\
 TLS (6) & OpenSSL version has ML-KEM; configured TLS groups; OS-level TLS defaults; opt-in probes
   of local TLS services that refuse ML-KEM or speak only TLS~1.2 \\
-Certificates (3) & certificates on disk: signature and key algorithms, weak keys, expiry past
+Certificates (3)$^\ast$ & certificates on disk: signature and key algorithms, weak keys, expiry past
   the quantum-risk horizon \\
-Trust (1) & system trust store (including the macOS keychain) by key type \\
+Trust (1)$^\ast$ & system trust store (including the macOS keychain) by key type \\
 \bottomrule
+\multicolumn{2}{l}{\footnotesize $^\ast$not evaluated in this paper}
 \end{tabular}
 \end{table}
 
@@ -49,15 +51,18 @@ their releases in December 2026. ssh-audit~\cite{sshaudit} and testssl.sh~\cite{
 live SSH or TLS endpoint from the network. pqc-readiness~\cite{aclater} (v2.4.0) is the closest
 tool: it scans a Linux host or an offline root filesystem, reads the configuration files of common
 TLS servers (nginx, Apache, HAProxy, PostgreSQL), inventories package-signing keys, and emits a CBOM
-and SARIF. \tool differs in three ways: it treats macOS as a first-class target, including the
-system TLS stack and the keychain; it probes live endpoints over the network; and its verdicts
-have been validated against handshakes on \nRunsOK runs (\S\ref{sec:accuracy}). We also ran
-pqc-readiness on every image (\S\ref{sec:accuracy}).
+and SARIF. Its static analysis of SSH and TLS is close to \tool's, and our head-to-head shows the
+two are equally accurate where they give a verdict (\S\ref{sec:accuracy}). \tool's differences
+are practical rather than conceptual: it treats macOS as a first-class target, including the
+system TLS stack and the keychain, and it probes live endpoints over the network. We do not count
+the scanner as a main contribution; it is the instrument, and we release it so that the
+measurement can be reproduced. In our pipeline, package-signing keys are parsed by a separate
+script, not by \tool.
 
 \begin{table}[t]
 \small
 \caption{Open-source tools for PQ readiness (December 2026 releases). \checkmark: supported;
-$\circ$: partial or best effort; --: not supported.}
+$\circ$: partial or best effort; --: not supported. $^\dagger$: in this paper (\S\ref{sec:accuracy}).}
 \label{tab:tools}
 \setlength{\tabcolsep}{3pt}
 \resizebox{\columnwidth}{!}{%
@@ -75,7 +80,7 @@ Remote endpoint probe & \checkmark & -- & \checkmark & \checkmark \\
 Local services by handshake & \checkmark & $\circ$ & -- & -- \\
 CBOM output & \checkmark & \checkmark & -- & -- \\
 Dashboard & \checkmark & -- & -- & -- \\
-Validated vs.\ handshakes & \checkmark & -- & -- & -- \\
+Validated vs.\ handshakes$^\dagger$ & \checkmark & \checkmark & -- & -- \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -87,13 +92,16 @@ Validated vs.\ handshakes & \checkmark & -- & -- & -- \\
 \label{sec:corpus}
 
 \paragraph{Distribution images.} We take the official container images of \nDistros
-distributions (Table~\ref{tab:corpus}), covering every release of Ubuntu (LTS and interim),
-Debian, Fedora, and Alpine since \nFirstYear, the enterprise lines (RHEL Universal Base Image,
+distributions (Table~\ref{tab:corpus}), covering every release of Debian, Fedora, and Alpine since \nFirstYear and every Ubuntu release
+(LTS and interim) that still has an official image (14.04 and 16.04--26.04; Docker Hub no longer
+publishes 14.10--15.10), the enterprise lines (RHEL Universal Base Image,
 AlmaLinux, Rocky, Oracle Linux, CentOS and CentOS Stream, Amazon Linux, Azure Linux, openSUSE Leap,
 SUSE Linux Enterprise Base Container Images, Photon OS), and the rolling Debian testing and sid,
 Tumbleweed, Wolfi, and Kali. For Arch Linux, which has no releases, we take quarterly images from
 2020 to 2026 and pin each one's package repository to the Arch Linux Archive on the image's date,
-which yields a true historical series. In total the corpus has \nImages images.
+which yields a true historical series. In total the corpus has \nImages images. Three of them
+(CentOS~6 and~7, Fedora~20) could no longer be provisioned from their archives; they count in
+\nImages but in none of the results, which use only completed runs.
 
 \begin{table}[t]
 \small
@@ -120,9 +128,8 @@ total & \nImages & & \\
 \end{tabular}}
 \end{table}
 
-\paragraph{Application images.} We add \nApps widely pulled application images in five
-categories: web servers and proxies, databases, cloud-native infrastructure, language runtimes, and
-self-hosted applications. We scan them as published, since their TLS stack is part of the image.
+\paragraph{Application images.} We add \nApps widely pulled application images in eight
+categories (Table~\ref{tab:apps}). We scan them as published, since their TLS stack is part of the image.
 
 \paragraph{Clients.} Inside each running image we point every installed TLS client
 (\texttt{openssl s\_client}, \texttt{curl}, \texttt{wget}, Python's \texttt{urllib}, and the package
@@ -132,16 +139,19 @@ A client that offers a PQ group in \texttt{supported\_groups} will use it agains
 prefers it, so the offer is what decides whether its traffic is protected; no certificate or
 completed handshake is needed. \texttt{apt} before 1.5 has no built-in HTTPS and is not measured.
 
-\paragraph{Live servers.} We start 18 servers from their official images with a minimal TLS
-configuration (a certificate and nothing else), plus one variant with Mozilla's recommended curve
-list, and probe each.
+\paragraph{Live servers.} We start 17 servers from their official images with a minimal TLS
+configuration (a certificate and nothing else), and nginx a second time with Mozilla's recommended
+curve list, and probe each (18 runs).
 
 \paragraph{Hardening.} We apply \nHardProfiles published hardening profiles to current releases of
-seven distributions: the DISA STIG for Ubuntu~24.04, the CIS benchmark's allow-list and deny-list
+seven distributions, but each profile only to the OS family it targets (Ubuntu-specific guides to
+Debian and Ubuntu; distribution-neutral guides to all), \nHardRuns runs in total: the DISA STIG for Ubuntu~24.04, the CIS benchmark's allow-list and deny-list
 recommendations, Mozilla's OpenSSH guidelines, five values from ComplianceAsCode's SCAP Security Guide (FIPS,
 STIG, and its CIS values for Ubuntu~22.04, Ubuntu~24.04, and Debian~13), the dev-sec Ansible
 and Chef roles, ssh-audit's Ubuntu~24.04 guide, the konstruktoid hardening script, and the
-crypto-policy \texttt{FUTURE} and \texttt{FIPS} profiles.
+crypto-policy \texttt{FUTURE} and \texttt{FIPS} profiles. ComplianceAsCode's own RHEL profiles
+configure SSH through the crypto policy rather than \texttt{KexAlgorithms}; the policy profiles
+stand in for them.
 Appendix~\ref{app:profiles} gives each profile's exact setting and source.
 
 \paragraph{macOS.} macOS has no container images. We scan GitHub's macOS~15 and~26 runners and a
@@ -169,10 +179,10 @@ We install nothing else and change no configuration, except in the hardening run
 \label{sec:views}
 
 \paragraph{Static.} We export the provisioned container's filesystem and run \tool on it with
-\texttt{--root}, so the scanner sees only files. We also attribute every ELF binary to the TLS
+\texttt{--root}, so the scanner sees only files. We run pqc-readiness on the same filesystem. A separate script attributes every ELF binary to the TLS
 stacks it carries: dynamically or statically linked OpenSSL and its version, BoringSSL, GnuTLS,
 rustls and its crypto provider, Go's \texttt{crypto/tls} with the binary's embedded build
-settings, and the JDK. We parse every package-signing key the package manager trusts.
+settings, and the JDK, and another parses every package-signing key the package manager trusts.
 
 \paragraph{Oracle.} Inside the running container we ask the software itself: \texttt{sshd -T} for
 the server's effective key-exchange list, \texttt{ssh -G} and \texttt{ssh -Q kex} for the client,
@@ -189,7 +199,8 @@ published ports.
 
 The pipeline runs on GitHub Actions in 12 parallel shards, each a fresh Ubuntu virtual machine
 with Docker; Docker Hub images are pulled through a registry mirror. A full run of all \nRuns
-image--variant pairs takes about 30 minutes, and \nRunsOK complete. Every result records the
+image--variant pairs (distribution, application, hardening, and macOS) takes about 30 minutes, and
+\nRunsOK complete. Every result records the
 image digest, provisioning log, any archive fallback used, and all raw tool output. Release-day
 state is reconstructed from archives with fixed dates, so it does not drift; the \emph{current}
 variant does, so the dataset we report is pinned to one full run, whose date and image digests the
@@ -202,19 +213,24 @@ artifact.
 
 \paragraph{Containers versus hosts.} Containers share the host kernel and have no init system, but
 neither affects SSH or TLS algorithm selection, which is configured in userland. Cloud and VM
-images may ship additional configuration, so we also imported the root filesystems of
-\nCloudImages official cloud images (Ubuntu, Debian, Fedora, AlmaLinux, Rocky) and scanned
-them with the static scanner, which matched the oracle on every container run. Whether
-\texttt{sshd} offers and prefers PQ matches the container image of the same release in
-\nCloudSameSsh of \nCloudPairs cases, and the default TLS group in \nCloudSameTls.
+images may ship additional configuration (GitHub's macOS runners do, \S\ref{sec:macos}). As a
+partial check we imported the root filesystems of \nCloudImages official cloud images (Ubuntu,
+Debian, Fedora, AlmaLinux, Rocky) and ran the static scanner on them without booting them. Its
+verdict on whether \texttt{sshd} offers and prefers PQ matched that for the container image of the
+same release in \nCloudSameSsh of \nCloudPairs cases, and its verdict on the default TLS group in
+\nCloudSameTls. This is a static comparison, not oracle ground truth: configuration written at
+first boot (by cloud-init, for example) is not covered.
 
 \paragraph{Architecture.} We repeated the base and current variants on linux/arm64 runners.
-\nArmOK of \nArmRuns runs completed; most failures are old images that have no arm64 build. In all
-\nArmPairs image--variant pairs measured on both architectures, every PQ outcome (what
+\nArmOK of \nArmRuns runs completed; most failures are old images that have no arm64 build. One
+completed arm64 run (CentOS~7) has no amd64 counterpart. In all \nArmPairs image--variant pairs
+measured on both architectures, every PQ outcome (what
 \texttt{sshd} offers and prefers, what the default SSH and TLS handshakes negotiate, and the
 \texttt{ssh-keygen} default) is identical; \nArmVersionDiff pairs differ only in an OpenSSL patch
 level.
 
 \paragraph{Default client.} The oracle handshake pairs each image's own client and server. A
-server that offers PQ but whose client does not, or the reverse, shows up as classical; the static
-and wire views report the server's offer separately.
+server that offers PQ but whose client does not, or the reverse, shows up as classical there. We
+therefore report SSH posture by what \texttt{sshd} offers, which decides the outcome with any
+modern client, and give the preference and the default-to-default result separately
+(\S\ref{sec:capable}).

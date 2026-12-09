@@ -7,6 +7,7 @@ profiles:
   - id: stig-ubuntu2404
     title: DISA STIG Canonical Ubuntu 24.04 LTS, UBTU-24-100840 (V-270669)
     source: https://www.stigviewer.com/stigs/canonical_ubuntu_2404_lts/2026-05-14/finding/V-270669
+    families: [apt]   # written for Ubuntu 24.04
     sshd_kex: ecdh-sha2-nistp521,ecdh-sha2-nistp384,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group14-sha256
   - id: cis-allowlist
     title: CIS Distribution Independent Linux v2.0.0, 5.2.15 (allow list)
@@ -47,22 +48,27 @@ profiles:
   - id: ssg-cis-ubuntu2204
     title: ComplianceAsCode sshd_strong_kex, cis_ubuntu2204 value (CIS Ubuntu 22.04)
     source: https://github.com/ComplianceAsCode/content/blob/master/linux_os/guide/services/ssh/sshd_strong_kex.var
+    families: [apt]   # CIS value for Ubuntu 22.04
     sshd_kex: curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
   - id: ssg-cis-ubuntu2404
     title: ComplianceAsCode sshd_strong_kex, cis_ubuntu2404 / cis_debian12 value
     source: https://github.com/ComplianceAsCode/content/blob/master/linux_os/guide/services/ssh/sshd_strong_kex.var
+    families: [apt]   # CIS value for Ubuntu 24.04 / Debian 12
     sshd_kex: sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
   - id: ssg-cis-debian13
     title: ComplianceAsCode sshd_strong_kex, cis_debian13 value
     source: https://github.com/ComplianceAsCode/content/blob/master/linux_os/guide/services/ssh/sshd_strong_kex.var
+    families: [apt]   # CIS value for Debian 13
     sshd_kex: mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
   - id: ssg-stig-ordered
     title: ComplianceAsCode sshd_use_approved_kex_ordered_stig, Ubuntu 22.04/24.04 and SLE value
     source: https://github.com/ComplianceAsCode/content/blob/master/linux_os/guide/services/ssh/ssh_server/sshd_use_approved_kex_ordered_stig/rule.yml
+    families: [apt]   # STIG value for Ubuntu 22.04/24.04 and SLE
     sshd_kex: ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256
   - id: konstruktoid
     title: konstruktoid/hardening scripts/sshdconfig
     source: https://github.com/konstruktoid/hardening/blob/master/scripts/sshdconfig
+    families: [apt]   # an Ubuntu hardening script
     sshd_kex: curve25519-sha256@libssh.org,ecdh-sha2-nistp521,ecdh-sha2-nistp384,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256
   - id: devsec-chef
     title: dev-sec chef-ssh-hardening, kexs for OpenSSH 6.6+

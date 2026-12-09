@@ -2,20 +2,20 @@ Hybrid post-quantum (PQ) key exchange is the upstream default in OpenSSH since 9
 OpenSSL since 3.5, yet Internet scans keep finding servers that negotiate classical key
 exchange. Those scans observe a server from the outside, so they cannot tell whether a classical
 handshake comes from old software, a distribution's policy, or an administrator's hardening.
-We measure the problem from inside the host. We build \tool, an open-source scanner that reads a
-Linux or macOS host's SSH and TLS configuration, cryptographic libraries, keys, and
-package-signing keys, and a pipeline that runs it against \nImages Linux distribution images from
-\nDistros distributions released between \nFirstYear and \nLastYear, reconstructs release-day
-package state, and adds \nApps application images, \nHardRuns hardened configurations, and macOS
-hosts. For each image we record three independent views: the static scan, the running software's
-own answer including a real default-client-to-default-server handshake, and an external wire probe.
-PQ is often \emph{capable but off}: \nSshOff of \nSshCapable images whose OpenSSH supports a PQ key
-exchange do not prefer it, and \nTlsOff of \nTlsCapable images with an ML-KEM-capable OpenSSL do
-not negotiate it. The system-wide crypto policy explains most of these cases, and it reaches the
-host's outbound traffic too: package managers offered ML-KEM exactly when the system default did,
-in all \nClPkgAgreeTotal images we checked. Widely used
-hardening guides, including the DISA STIG, CIS, ComplianceAsCode, and Mozilla's OpenSSH guidance,
-turn a PQ handshake into a classical one in \nHardLost of \nHardRuns hardened configurations.
-Only \nSignPQ of \nSignImages distribution images trust a PQ package-signing key. The static scan
-agreed with the running software in 98\% (SSH) and 99\% (TLS) of cases; every disagreement traced
-to one of two scanner bugs, which we fixed. We release the tool, pipeline, and data.
+We measure the problem from inside the host. We build a pipeline that provisions \nImages Linux
+distribution images from \nDistros distributions released between \nFirstYear and \nLastYear,
+reconstructs release-day package state, and adds \nApps application images, \nHardRuns hardened
+configurations, and macOS hosts. For each image we record three views: a static scan of its files
+by our open-source scanner \tool, the running software's own answer including a real
+default-client-to-default-server handshake, and an external wire probe.
+PQ is often \emph{capable but off}: \nSshOff of \nSshCapable releases whose OpenSSH supports a PQ
+key exchange do not offer it, and \nTlsOff of \nTlsCapable releases with an ML-KEM-capable OpenSSL
+do not negotiate it. The system-wide crypto policy explains most cases. Before ML-KEM was
+standardised this was a deliberate compliance choice; today RHEL~9, its rebuilds, and Amazon
+Linux~2023 still ship an ML-KEM-capable OpenSSH and OpenSSL behind a policy that leaves it out, and
+the policy reaches outbound traffic too: package managers offered ML-KEM exactly when the system
+default did, in all \nClPkgAgreeTotal images we checked. Widely used hardening guides, including
+the DISA STIG, CIS, ComplianceAsCode, and Mozilla's OpenSSH guidance, turn \nHardLost of
+\nHardPQBase PQ configurations classical. A version-only check mislabels every capable-but-off
+case; file-only scanners, ours and an existing one, get them right where they answer. We release
+the tool, pipeline, and data.

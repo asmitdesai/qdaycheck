@@ -12,13 +12,15 @@ policy~\cite{mind-the-gap}. These studies agree that large providers drive PQ ad
 self-hosted services lag. They observe a classical handshake but not its cause. Our host-side
 measurement supplies the causes: which releases, policies, and guides produce the classical
 servers those scans count. The banner and \texttt{KEXINIT} fingerprints we record per release could
-link the two; we leave that linkage to future work (\S\ref{sec:banners}).
+link the two; we release fingerprints that make the join possible but leave it to future work
+(\S\ref{sec:banners}, \S\ref{sec:discussion}).
 
 \paragraph{Host-side PQ tooling.} pqc-readiness~\cite{aclater} scans Linux hosts, emits a CBOM, and
-reports a 20-image matrix of current releases that already notes the RHEL~9 policy case. We extend
-this to \nImages images over \nFirstYear--\nLastYear with release-day state, oracle and wire
-ground truth, applications, hardening guides, signing keys, and macOS, and measure scanner
-accuracy. ssh-audit~\cite{sshaudit} and testssl.sh~\cite{testssl} audit a single live endpoint.
+reports a 20-image matrix of current releases that already notes the RHEL~9 policy case; as a
+scanner it is as accurate as ours where it answers (\S\ref{sec:accuracy}). Our contribution
+relative to it is the measurement: \nImages images over \nFirstYear--\nLastYear with release-day
+state and oracle and wire ground truth, hardening guides, host clients, applications, and macOS,
+and an accuracy evaluation of both scanners against that ground truth. ssh-audit~\cite{sshaudit} and testssl.sh~\cite{testssl} audit a single live endpoint.
 CBOM standards~\cite{cyclonedx} and source-code scanners such as IBM's sonar-cryptography plugin
 inventory cryptography in code~\cite{ibm-cbom}; \tool inventories it on deployed hosts.
 
@@ -26,4 +28,4 @@ inventory cryptography in code~\cite{ibm-cbom}; \tool inventories it on deployed
 images carry outdated packages with known vulnerabilities~\cite{shu2017}. Our results show the
 cryptographic analogue: an image's TLS posture is frozen at its base image's OpenSSL. Work on
 system-wide crypto policies~\cite{crypto-policies} motivates them as a way to raise the floor; we
-show they also delayed PQ on a large share of enterprise Linux.
+show that on RHEL~9 and Amazon Linux~2023 they now also keep an approved PQ hybrid switched off.

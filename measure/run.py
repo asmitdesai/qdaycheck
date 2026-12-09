@@ -55,7 +55,7 @@ PROVISION = os.path.join(HERE, "provision.sh")
 ORACLE = os.path.join(HERE, "oracle.sh")
 PROVISION_TIMEOUT = 1200
 ORACLE_TIMEOUT = 300
-CLIENTS = ["curl", "wget", "python3", "openssl", "apt", "dnf", "yum", "zypper", "apk", "pacman", "git"]
+CLIENTS = ["curl", "wget", "python3", "openssl", "apt", "dnf", "yum", "tdnf", "zypper", "apk", "pacman", "git"]
 RECORDER = None  # clienthello.Recorder, started in main()
 
 

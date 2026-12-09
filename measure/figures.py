@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import re
 import os
 from collections import Counter
 
@@ -44,7 +45,9 @@ def ym(s):
 
 
 def ssh_state(x):
-    if b(x.get("o_sshd_pq_first")):
+    # "pq": sshd offers a PQ exchange, so any client that prefers PQ (every OpenSSH >= 9.0)
+    # negotiates it. Preference order only matters for older clients and is reported separately.
+    if b(x.get("o_sshd_pq")):
         return "pq"
     if b(x.get("o_ssh_pq_capable")):
         return "off"
@@ -63,6 +66,30 @@ def tls_state(x):
     return None
 
 
+def _profile_families():
+    import yaml
+
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hardening", "profiles.yaml")
+    try:
+        return {p["id"]: p.get("families") for p in yaml.safe_load(open(path))["profiles"]}
+    except OSError:
+        return {}
+
+
+def hard_rows(rows, applicable_only=True):
+    """Hardened runs; by default only where the profile targets the image's OS family."""
+    fams = _profile_families()
+    out = []
+    for x in rows:
+        if x.get("kind") != "hardening" or x.get("status") != "ok":
+            continue
+        f = fams.get(x.get("profile"))
+        if applicable_only and f and x.get("family") not in f:
+            continue
+        out.append(x)
+    return out
+
+
 def os_rows(rows, variant="current", platform="linux/amd64"):
     return [
         x
@@ -72,6 +99,44 @@ def os_rows(rows, variant="current", platform="linux/amd64"):
         and x.get("status") == "ok"
         and (x.get("kind") or "os") == "os"
     ]
+
+
+QUESTIONS = {
+    "Sshd": ("b_sshd_pq", "o_sshd_pq"),
+    "SshdFirst": ("b_sshd_pq_first", "o_sshd_pq_first"),
+    "Tls": ("b_tls_pq_first", "o_tls_negotiated_pq"),
+}
+
+
+def eval_rows(ok):
+    return [x for x in ok if (x.get("kind") or "os") in ("os", "hardening") and b(x.get("b_ok"))
+            and (x.get("platform") or "linux/amd64") == "linux/amd64"]
+
+
+def _ver(v):
+    m = re.match(r"(\d+)\.(\d+)", v or "")
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def tool_verdict(x, key):
+    """The static scanner's verdict. Where it found no OpenSSH/OpenSSL it reports none of the PQ
+    findings, which is a 'no' verdict; we score it as such instead of as an abstention."""
+    col = {"Sshd": "s_sshd_pq", "SshdFirst": "s_sshd_pq_first", "Tls": "s_tls_pq_first"}[key]
+    v = b(x.get(col))
+    if v is None and x.get("status") == "ok":
+        return False
+    return v
+
+
+def version_verdict(x, key):
+    """Version-only baseline from the statically detected versions: sshd offers PQ iff OpenSSH >= 8.9
+    (8.5-8.8 support sntrup761 but do not offer it) and prefers it iff >= 9.0; TLS iff OpenSSL >= 3.5."""
+    if key == "Tls":
+        v = _ver(x.get("s_openssl")) if x.get("s_openssl_flavor") in ("openssl", None, "") else None
+        return bool(v and v >= (3, 5))
+    v = _ver(x.get("s_openssh"))
+    return bool(v and v >= ((8, 9) if key == "Sshd" else (9, 0)))
+
 
 
 def numbers(all_rows) -> dict[str, object]:
@@ -85,7 +150,7 @@ def numbers(all_rows) -> dict[str, object]:
     cur = os_rows(rows)
     base = os_rows(rows, "base")
     apps = [x for x in rows if x.get("kind") == "app" and x.get("status") == "ok"]
-    hard = [x for x in rows if x.get("kind") == "hardening" and x.get("status") == "ok"]
+    hard = hard_rows(rows)
     ok = [x for x in rows if x.get("status") == "ok"]
     n["Runs"] = len(rows)
     n["RunsOK"] = len(ok)
@@ -103,8 +168,33 @@ def numbers(all_rows) -> dict[str, object]:
     n["TlsPQ"] = ts["pq"]
     n["TlsOff"] = ts["off"]
     # root cause as attributed by aggregate.py from the file that sets the effective list
-    n["SshOffPolicy"] = sum(1 for x in cur if (x.get("ssh_off_cause") or "").startswith("crypto-policy"))
-    n["SshOffBuild"] = sum(1 for x in cur if "build default" in (x.get("ssh_off_cause") or ""))
+    offx = [x for x in cur if ssh_state(x) == "off"]
+    n["SshOffPolicy"] = sum(1 for x in offx if (x.get("ssh_off_cause") or "").startswith("crypto-policy"))
+    n["SshOffBuild"] = sum(1 for x in offx if "build default" in (x.get("ssh_off_cause") or ""))
+    capx = [x for x in cur if ssh_state(x) in ("pq", "off")]
+    n["SshPrefers"] = sum(1 for x in capx if b(x.get("o_sshd_pq_first")))
+    n["SshOfferedLate"] = sum(1 for x in capx if b(x.get("o_sshd_pq")) and not b(x.get("o_sshd_pq_first")))
+    neg = [x for x in capx if x.get("o_ssh_negotiated")]
+    n["SshNegPQ"] = sum(1 for x in neg if (x.get("o_ssh_negotiated") or "").startswith(("mlkem", "sntrup")))
+    n["SshNegTotal"] = len(neg)
+
+    def ver(v):
+        m = re.match(r"(\d+)\.(\d+)", v or "")
+        return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+
+    # FIPS 203 (Aug 2024) / OpenSSH 9.9 (Sep 2024): before it, only sntrup761 existed and leaving it
+    # out was a defensible compliance stance; after it, an approved hybrid is available.
+    n["SshOffMlkem"] = sum(1 for x in offx if ver(x.get("o_openssh")) >= (9, 9))
+    n["SshOffSntrupOnly"] = n["SshOff"] - n["SshOffMlkem"]
+    n["SshOffMlkemPolicy"] = sum(
+        1 for x in offx if ver(x.get("o_openssh")) >= (9, 9) and (x.get("ssh_off_cause") or "").startswith("crypto-policy")
+    )
+    pol = [x for x in offx if (x.get("ssh_off_cause") or "").startswith("crypto-policy")]
+    # policy cases on OpenSSH 8.5-8.8, whose upstream default would not offer PQ either
+    n["SshOffPolicyUpstreamNoOffer"] = sum(1 for x in pol if ver(x.get("o_openssh")) < (8, 9))
+    n["SshOffPolicyDeparts"] = n["SshOffPolicy"] - n["SshOffPolicyUpstreamNoOffer"]
+    n["SshOffPolicyPreMlkem"] = n["SshOffPolicyDeparts"] - n["SshOffMlkemPolicy"]
+    n["SshOffMlkemNotFedora"] = sum(1 for x in offx if ver(x.get("o_openssh")) >= (9, 9) and x.get("distro") != "fedora")
     n["TlsOffPolicy"] = sum(1 for x in cur if (x.get("tls_off_cause") or "").startswith("crypto-policy"))
 
     def agree(a, bk, pool):
@@ -112,31 +202,35 @@ def numbers(all_rows) -> dict[str, object]:
         p = [(u, v) for u, v in p if u is not None and v is not None]
         return sum(u == v for u, v in p), len(p)
 
-    a, t = agree("s_sshd_pq", "o_sshd_pq", ok)
-    n["AccSshdAgree"], n["AccSshdTotal"] = a, t
-    n["AccSshdPct"] = round(100 * a / t) if t else 0
-    a, t = agree("s_tls_pq_first", "o_tls_negotiated_pq", ok)
-    n["AccTlsAgree"], n["AccTlsTotal"] = a, t
-    n["AccTlsPct"] = round(100 * a / t) if t else 0
+    # one evaluation set for every accuracy number: distribution + hardening runs (amd64) on which
+    # pqc-readiness also ran; each question is scored on the runs where the oracle answered it
+    ev = eval_rows(ok)
+    n["EvalRuns"] = len(ev)
     a, t = agree("o_sshd_pq", "w_ssh_pq", ok)
     n["AccWireAgree"], n["AccWireTotal"] = a, t
-
-    # head-to-head: aclater/pqc-readiness run offline on the same root filesystems
-    h2h = [x for x in ok if (x.get("kind") or "os") in ("os", "hardening") and b(x.get("b_ok"))]
+    h2h = ev
     n["PqrRuns"] = len(h2h)
     bv = sorted({x.get("b_version") for x in h2h if x.get("b_version")})
     n["PqrVersion"] = (bv[0].split(",")[0].split(" v")[-1] if bv else "?")
-    for key, (bk, sk, ok_) in {
-        "Sshd": ("b_sshd_pq", "s_sshd_pq", "o_sshd_pq"),
-        "SshdFirst": ("b_sshd_pq_first", "s_sshd_pq_first", "o_sshd_pq_first"),
-        "Tls": ("b_tls_pq_first", "s_tls_pq_first", "o_tls_negotiated_pq"),
-    }.items():
+    for key, (bk, ok_) in QUESTIONS.items():
         truth = [x for x in h2h if b(x.get(ok_)) is not None]
         n[f"Pqr{key}Truth"] = len(truth)
-        for who, col in (("Base", bk), ("Tool", sk)):
-            ans = [x for x in truth if b(x.get(col)) is not None]
+        for who, fn in (("Base", lambda x, c=bk: b(x.get(c))), ("Tool", lambda x, k=key: tool_verdict(x, k)),
+                        ("Ver", lambda x, k=key: version_verdict(x, k))):
+            ans = [x for x in truth if fn(x) is not None]
             n[f"Pqr{key}{who}Answered"] = len(ans)
-            n[f"Pqr{key}{who}Agree"] = sum(b(x.get(col)) == b(x.get(ok_)) for x in ans)
+            n[f"Pqr{key}{who}Agree"] = sum(fn(x) == b(x.get(ok_)) for x in ans)
+        # the subset where a version check is not enough: software capable, configuration says no
+        cbo = [x for x in truth if version_verdict(x, key) and not b(x.get(ok_))]
+        n[f"Cbo{key}Runs"] = len(cbo)
+        for who, fn in (("Base", lambda x, c=bk: b(x.get(c))), ("Tool", lambda x, k=key: tool_verdict(x, k))):
+            n[f"Cbo{key}{who}Agree"] = sum(fn(x) is False for x in cbo)
+            n[f"Cbo{key}{who}Missing"] = sum(fn(x) is None for x in cbo)
+    n["AccSshdAgree"], n["AccSshdTotal"] = n["PqrSshdToolAgree"], n["PqrSshdTruth"]
+    n["AccSshdPct"] = round(100 * n["AccSshdAgree"] / n["AccSshdTotal"]) if n["AccSshdTotal"] else 0
+    n["AccTlsAgree"], n["AccTlsTotal"] = n["PqrTlsToolAgree"], n["PqrTlsTruth"]
+    n["AccTlsPct"] = round(100 * n["AccTlsAgree"] / n["AccTlsTotal"]) if n["AccTlsTotal"] else 0
+    n["ToolTlsNoLib"] = sum(1 for x in ev if b(x.get("o_tls_negotiated_pq")) is not None and b(x.get("s_tls_pq_first")) is None)
     n["PqrSshdBaseMissing"] = n["PqrSshdTruth"] - n["PqrSshdBaseAnswered"]
     n["PqrDenylistMissed"] = sum(
         1 for x in h2h if x.get("profile") == "cis-denylist" and b(x.get("o_sshd_pq")) is not None and b(x.get("b_sshd_pq")) is None
@@ -186,6 +280,7 @@ def numbers(all_rows) -> dict[str, object]:
     n["AppsGo"] = sum(1 for x in apps if (x.get("t_go_binaries") or "0") not in ("", "0"))
     n["AppsGoOff"] = sum(1 for x in apps if (x.get("t_go_godebug_off") or "0") not in ("", "0"))
 
+    n["HardRunsAll"] = len(hard_rows(rows, applicable_only=False))
     n["HardRuns"] = len(hard)
     n["HardFailed"] = sum(1 for x in rows if x.get("kind") == "hardening" and x.get("status") != "ok")
     base_neg = {
@@ -196,15 +291,17 @@ def numbers(all_rows) -> dict[str, object]:
     def is_pq(k):
         return k.startswith(("mlkem", "sntrup"))
 
-    lost = [
-        x
-        for x in hard
-        if is_pq(base_neg.get((x["distro"], x["release"]), ""))
-        and not is_pq(x.get("o_ssh_negotiated") or "")
-    ]
+    pqbase = [x for x in hard if is_pq(base_neg.get((x["distro"], x["release"]), ""))]
+    lost = [x for x in pqbase if not is_pq(x.get("o_ssh_negotiated") or "")]
+    n["HardPQBase"] = len(pqbase)
+    n["HardLostPct"] = round(100 * len(lost) / len(pqbase)) if pqbase else 0
+    # of the lost cases, those where sshd still offers PQ but the distro's own client does not use it
+    n["HardLostClientOnly"] = sum(1 for x in lost if b(x.get("o_sshd_pq")))
     n["HardLost"] = len(lost)
     n["HardProfiles"] = len({x.get("profile") for x in hard})
     n["HardBroken"] = sum(1 for x in hard if not x.get("o_ssh_negotiated"))
+    # server no longer offers PQ (including the run where sshd does not start)
+    n["HardLostClassical"] = n["HardLost"] - n["HardLostClientOnly"]
     byp = {}
     for x in hard:
         byp.setdefault(x["profile"], []).append(is_pq(x.get("o_ssh_negotiated") or ""))
@@ -215,6 +312,9 @@ def numbers(all_rows) -> dict[str, object]:
     n["KeygenRsa"] = kg.get("ssh-rsa", 0)
     n["KeygenEd"] = kg.get("ssh-ed25519", 0)
     n["KeygenTotal"] = sum(kg.values())
+    kgm = [x for x in cur if x.get("o_keygen_default") and _ver(x.get("o_openssh")) and _ver(x.get("o_openssh")) >= (9, 5)]
+    n["KeygenModern"] = len(kgm)
+    n["KeygenModernRsa"] = sum(1 for x in kgm if x.get("o_keygen_default") == "ssh-rsa")
     ga = os_rows(rows, "ga")
     n["GaRuns"] = len(ga)
     n["GaDistros"] = len({x["distro"] for x in ga})
@@ -236,6 +336,10 @@ def numbers(all_rows) -> dict[str, object]:
     n["SignImages"] = len(sk)
     n["SignRsaOnly"] = sum(1 for x in sk if b(x.get("sk_all_rsa")))
     n["SignPQ"] = sum(1 for x in sk if b(x.get("sk_any_pq")))
+    other = [x for x in sk if not b(x.get("sk_all_rsa")) and not b(x.get("sk_any_pq"))]
+    n["SignOtherArch"] = sum(1 for x in other if x.get("distro") == "arch")
+    n["SignOtherEd"] = sum(1 for x in other if x.get("distro") != "arch" and "eddsa" in (x.get("sk_algs") or ""))
+    n["SignOtherDsa"] = sum(1 for x in other if x.get("distro") != "arch" and "eddsa" not in (x.get("sk_algs") or ""))
     return n
 
 
@@ -263,7 +367,7 @@ def fig_timeline(rows, path):
     distros = sorted({x["distro"] for x in cur}, key=lambda d: min(ym(x["released"]) for x in cur if x["distro"] == d))
     yi = {d: i for i, d in enumerate(distros)}
     fig, axes = plt.subplots(1, 2, figsize=(7.0, 0.16 * len(distros) + 1.0), sharey=True)
-    for ax, (title, fn) in zip(axes, (("SSH (sshd prefers PQ KEX)", ssh_state), ("TLS (default endpoints negotiate ML-KEM)", tls_state))):
+    for ax, (title, fn) in zip(axes, (("SSH (sshd offers PQ KEX)", ssh_state), ("TLS (default endpoints negotiate ML-KEM)", tls_state))):
         for st, sty in STYLE.items():
             pts = [(ym(x["released"]), yi[x["distro"]]) for x in cur if fn(x) == st]
             if pts:
@@ -296,7 +400,7 @@ def fig_hardening(rows, path):
     import matplotlib.pyplot as plt
 
     cur = {(x["distro"], x["release"]): x for x in os_rows(rows)}
-    hard = [x for x in rows if x.get("kind") == "hardening" and x.get("status") == "ok"]
+    hard = hard_rows(rows)
     if not hard:
         return
     targets = sorted({(x["distro"], x["release"]) for x in hard})
@@ -316,13 +420,20 @@ def fig_hardening(rows, path):
         "sntrup": ("#84b9f3", "sntrup"),
         "classical": (C_OFF, "classical"),
         "fail": ("#555555", "no sshd"),
+        "client": (C_OFF, "classical*"),
     }
     fig, ax = plt.subplots(figsize=(7.0, 0.28 * len(targets) + 1.1))
     for i, t in enumerate(targets):
         vals = [st((cur.get(t) or {}).get("o_ssh_negotiated"))]
         for p in profiles:
             m = [x for x in hard if (x["distro"], x["release"]) == t and x["profile"] == p]
-            vals.append((st(m[0].get("o_ssh_negotiated")) or "fail") if m else None)
+            if not m:
+                vals.append(None)
+                continue
+            v = st(m[0].get("o_ssh_negotiated")) or "fail"
+            if v == "classical" and b(m[0].get("o_sshd_pq")):
+                v = "client"  # sshd still offers PQ; the distro's own client does not use it
+            vals.append(v)
         for j, v in enumerate(vals):
             if v is None:
                 ax.text(j, i, "n/a", ha="center", va="center", fontsize=5.5, color="#999999")
@@ -388,7 +499,11 @@ def write_delay_table(rows, path):
                 cells.append("--")
             else:
                 m = _months(up, first["released"])
-                # a release older than the upstream default can only have it through an update
+                # a release older than the upstream default can only have it through an update; so can a
+                # release whose only PQ exchange is ML-KEM but which predates the ML-KEM default
+                kex = first.get("o_sshd_first_kex") or first.get("o_ssh_negotiated") or ""
+                if key == "ssh_pq" and kex.startswith("mlkem") and _months(UPSTREAM[1][1], first["released"]) < 0:
+                    m = -1
                 cells.append(str(m) if m >= 0 else "upd.")
         mark = "" if used == "ga" else "$^\\dagger$"
         lines.append(f"{name}{mark} & " + " & ".join(cells) + " \\\\")
@@ -442,7 +557,7 @@ def write_latest_table(rows, path):
 
 
 CLIENTS = ("openssl", "curl", "wget", "python3", "git")
-PKGMGRS = ("apt", "dnf", "yum", "zypper", "apk", "pacman")
+PKGMGRS = ("apt", "dnf", "yum", "tdnf", "zypper", "apk", "pacman")
 CL_MARK = {"pq": "PQ", "pq-hrr": "PQ$^\\ast$", "classical": "cl.", None: "--", "": "--"}
 
 
@@ -486,7 +601,9 @@ def write_clients_table(rows, path):
         if not x:
             continue
         pmn = next((c for c in PKGMGRS if x.get(f"cl_{c}")), None)
-        pmv = CL_MARK[x.get(f"cl_{pmn}")] + f" ({pmn})" if pmn else "--"
+        # Photon's yum is a front end to tdnf; Azure Linux 3 has only tdnf, which the run did not probe
+        label = "tdnf" if (pmn == "yum" and d == "photon") else pmn
+        pmv = CL_MARK[x.get(f"cl_{pmn}")] + f" ({label})" if pmn else ("n.p. (tdnf)" if d in ("azurelinux", "photon") else "--")
         cells = [CL_MARK[x.get(f"cl_{c}")] for c in CLIENTS if c != "git"]
         lines.append(f"{name} {x['release']} & {pmv} & " + " & ".join(cells) + " \\\\")
     with open(path, "w") as fh:
@@ -529,6 +646,36 @@ def write_apps_table(rows, path):
         )
 
 
+def write_acc_table(rows, path):
+    """Confusion matrix of each file-only method against the oracle on the evaluation set."""
+    ok = [x for x in rows if x.get("status") == "ok"]
+    ev = eval_rows(ok)
+    methods = (
+        ("version only", lambda x, k: version_verdict(x, k)),
+        ("pqc-readiness", lambda x, k: b(x.get(QUESTIONS[k][0]))),
+        ("\\tool", lambda x, k: tool_verdict(x, k)),
+    )
+    lines = ["\\begin{tabular}{llrrrrrr}", "\\toprule",
+             "question & method & TP & FP & FN & TN & none & c.-b.-o. \\\\", "\\midrule"]
+    for key, label in (("Sshd", "\\texttt{sshd} offers PQ"), ("Tls", "TLS negotiates ML-KEM")):
+        truth = [x for x in ev if b(x.get(QUESTIONS[key][1])) is not None]
+        cbo = [x for x in truth if version_verdict(x, key) and not b(x.get(QUESTIONS[key][1]))]
+        for i, (name, f) in enumerate(methods):
+            c = Counter()
+            for x in truth:
+                t, v = b(x.get(QUESTIONS[key][1])), f(x, key)
+                c["none" if v is None else {(True, True): "TP", (True, False): "FP",
+                                            (False, True): "FN", (False, False): "TN"}[(v, t)]] += 1
+            good = sum(f(x, key) is False for x in cbo)
+            first = f"\\multirow{{3}}{{*}}{{{label} ($n={len(truth)}$)}}" if i == 0 else ""
+            lines.append(f"{first} & {name} & {c['TP']} & {c['FP']} & {c['FN']} & {c['TN']} & {c['none']} & {good}/{len(cbo)} \\\\")
+        if key == "Sshd":
+            lines.append("\\midrule")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    with open(path, "w") as fh:
+        fh.write("% generated by measure/figures.py; do not edit\n" + "\n".join(lines) + "\n")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("features")
@@ -544,6 +691,7 @@ def main():
     write_latest_table(rows, os.path.join(a.outdir, "tab-latest.tex"))
     write_apps_table(rows, os.path.join(a.outdir, "tab-apps.tex"))
     write_clients_table(rows, os.path.join(a.outdir, "tab-clients.tex"))
+    write_acc_table(rows, os.path.join(a.outdir, "tab-acc.tex"))
     for k, v in n.items():
         print(f"{k}={v}")
 

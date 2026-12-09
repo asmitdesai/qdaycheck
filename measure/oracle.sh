@@ -57,7 +57,7 @@ if [ -n "$QD_CH_TOKEN" ]; then
   h() { echo "$1-$T.qd.test"; }
   to() { if command -v timeout >/dev/null 2>&1; then timeout 30 "$@"; else "$@"; fi; }
   sec clients
-  for c in curl wget python3 openssl apt-get dnf yum zypper apk pacman git; do
+  for c in curl wget python3 openssl apt-get dnf yum tdnf zypper apk pacman git; do
     command -v "$c" >/dev/null 2>&1 && echo "have $c"
   done
   command -v curl >/dev/null 2>&1 && to curl -sS -o /dev/null --max-time 10 "https://$(h curl):$P/" 2>&1 | head -2
@@ -76,6 +76,10 @@ if [ -n "$QD_CH_TOKEN" ]; then
   elif command -v yum >/dev/null 2>&1; then
     sed -i "s/$(h dnf)/$(h yum)/" /tmp/qdrepo/qd.repo
     to yum -y --setopt=reposdir=/tmp/qdrepo --setopt=qd.retries=0 makecache 2>&1 | tail -2
+  elif command -v tdnf >/dev/null 2>&1; then
+    # Photon and Azure Linux
+    sed -i "s/$(h dnf)/$(h tdnf)/" /tmp/qdrepo/qd.repo
+    to tdnf -y --setopt=reposdir=/tmp/qdrepo --disablerepo='*' --enablerepo=qd makecache 2>&1 | tail -2
   fi
   if command -v zypper >/dev/null 2>&1; then
     mkdir -p /tmp/qdzr

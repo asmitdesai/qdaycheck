@@ -33,6 +33,6 @@ posture is set by the OpenSSL in its base image, or by a library the application
 
 \paragraph{Signatures.} PQ signatures matter less urgently than key exchange, since a forged
 signature cannot be produced retroactively, but long-lived keys must be replaced before a quantum
-adversary exists. ML-DSA is standardised as FIPS~204~\cite{fips204}. The OpenPGP PQC
-draft~\cite{openpgp-pqc} defines composite ML-DSA+EdDSA keys for package signing, and OpenSSH~10.4
+adversary exists. ML-DSA is standardised as FIPS~204~\cite{fips204}. RFC~9980~\cite{rfc9980}
+defines composite ML-DSA+EdDSA OpenPGP keys, which package signing can use, and OpenSSH~10.4
 added an experimental, off-by-default ML-DSA-44+Ed25519 composite key type~\cite{ssh-mldsa}.

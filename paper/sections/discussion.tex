@@ -3,8 +3,10 @@
 
 \paragraph{Recommendations.} For \emph{distributions} that use crypto policies: include ML-KEM key
 exchange in \texttt{DEFAULT} as soon as the shipped OpenSSH and OpenSSL support it, as EL10 and
-Fedora~43 did, and consider backporting that to supported releases; a policy that lags its
-libraries by three years is the largest single cause we found. For \emph{guide authors}: list
+Fedora~43 did, and consider making the change in supported releases such as RHEL~9, where it is
+currently an opt-in subpolicy. Leaving out the non-NIST \texttt{sntrup761} was a defensible
+compliance choice; leaving out a FIPS~203 hybrid that the shipped libraries already support is
+the largest remaining gap we found. For \emph{guide authors}: list
 \texttt{mlkem768x25519-sha256} first; prefer deny lists of known-weak algorithms over allow lists,
 which freeze the algorithm set at the time of writing; and test a guide against each target's own
 client, since a server offering only \texttt{sntrup761} silently downgrades RHEL-family clients.
@@ -19,10 +21,14 @@ for the three distributions where we can reconstruct both, they agree on adoptio
 need not in general. Third, ground truth is cheap when the software can be asked: running
 \texttt{sshd -T} and a default handshake turned two silent scanner bugs into measurable errors.
 
-\paragraph{Limitations.} We measure defaults, not deployments: we cannot say what fraction of
-running hosts use each release or guide. Container images may differ from cloud and VM images of
-the same release, though the official cloud images we checked agree with their containers
-(\S\ref{sec:validity}). Our main dataset is amd64; on arm64 the PQ outcomes are identical
+\paragraph{Limitations.} We measure defaults, not deployments. Every count weights each release
+equally, so an end-of-life Fedora counts as much as RHEL~9; our numbers say what releases ship, not
+how many hosts are affected. Joining our released banner and \texttt{KEXINIT} fingerprints
+(\S\ref{sec:banners}) with an Internet-wide SSH scan would attribute observed classical servers to
+releases and causes and turn these counts into prevalence estimates; we leave that join to future
+work. Container images may differ from cloud and VM images of the same release; a static scan of
+the official cloud images we checked agrees with their containers (\S\ref{sec:validity}), but we
+did not boot them. Adoption delays are measured to stable releases, not to development archives. Our main dataset is amd64; on arm64 the PQ outcomes are identical
 (\S\ref{sec:validity}). Release-day state is
 reconstructed for three distributions; for others, an update may have changed a default after
 release, which Table~\ref{tab:delay} marks. Hardening profiles are applied as published on the
@@ -35,6 +41,6 @@ results come from three machines.
 Upstream made post-quantum key exchange the default years ago. On Linux, whether a host uses it
 depends less on its software than on its distribution's crypto policy and on the hardening guide
 its administrator follows, and both often switch it back off. Host-side measurement can see these
-layers, attribute each gap to the file that causes it, and do so with a static scanner whose
-predictions match the running software. We release \tool, the pipeline, and the data at
+layers and attribute each gap to the file that causes it, and file-only scanners checked against
+the running software can do the same where a version check cannot. We release \tool, the pipeline, and the data at
 \artifacturl.
