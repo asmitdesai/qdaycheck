@@ -53,7 +53,7 @@ apt_pin_downgrade() {
   # Best effort: if a downgrade is impossible the run says so and goes on.
   mkdir -p /etc/apt/preferences.d
   printf 'Package: *\nPin: %s\nPin-Priority: 1001\n' "$1" > /etc/apt/preferences.d/00-qdaycheck-ga
-  { apt-get $APTOPT update || { apt_fix_eol; apt-get $APTOPT update; }; } && apt-get $APTOPT -y --allow-downgrades dist-upgrade \
+  { apt-get $APTOPT update || { apt_fix_eol; apt-get $APTOPT update; }; } && apt-get $APTOPT -y -o APT::Get::allow-downgrades=true -o APT::Get::force-yes=true dist-upgrade \
     || log "ga downgrade failed; image packages newer than release day"
 }
 
@@ -70,7 +70,7 @@ debian_snapshot() {
 apt_install() {
   export DEBIAN_FRONTEND=noninteractive
   APTOPT="-o Acquire::Check-Valid-Until=false -o Acquire::AllowInsecureRepositories=true -o APT::Get::AllowUnauthenticated=true -o Acquire::Retries=3"
-  apt-get $APTOPT update && apt-get $APTOPT install -y --allow-downgrades openssh-server openssh-client openssl ca-certificates
+  apt-get $APTOPT update && apt-get $APTOPT install -y -o APT::Get::allow-downgrades=true openssh-server openssh-client openssl ca-certificates
 }
 
 case "$FAMILY" in
@@ -96,8 +96,8 @@ dnf|yum)
   if [ "$POCKET" = ga ]; then
     # release-day state: the GA repo only, with installed packages synced down to it
     DNFOPT="--disablerepo=updates*"
-    $PM -y $DNFOPT --allowerasing distro-sync || $PM -y $DNFOPT --allowerasing --skip-broken distro-sync \
-      || log "ga distro-sync failed"
+    ds_out=$($PM -y $DNFOPT distro-sync 2>&1) || ds_out=$($PM -y $DNFOPT --allowerasing distro-sync 2>&1) \
+      || log "ga distro-sync failed: $(echo "$ds_out" | grep -v '^ *$' | tail -3 | tr '\n' ' ' | cut -c1-300)"
   fi
   $PM -y $DNFOPT install $pkgs || {
     # Fedora EOL -> archives; CentOS EOL -> vault
@@ -112,7 +112,7 @@ dnf|yum)
         -e 's|^#\?baseurl=https\?://mirror\.centos\.org|baseurl=https://vault.centos.org|' "$f"
     done
     log "dnf/yum eol archive mirror"
-    [ "$POCKET" = ga ] && { $PM -y $DNFOPT --allowerasing distro-sync || log "ga distro-sync failed"; }
+    [ "$POCKET" = ga ] && { $PM -y $DNFOPT distro-sync || log "ga distro-sync failed"; }
     $PM -y $DNFOPT install $pkgs
   } ;;
 tdnf)
