@@ -270,3 +270,20 @@ def test_macos_reports_apple_libressl_separately():
     assert out["flavor"] == "openssl" and out["version"].startswith("3.6")
     assert out["system"]["flavor"] == "libressl"
     assert out["system"]["version"] == "3.3.6"
+
+
+def test_library_version_strings_from_vendor_builds():
+    from qdaycheck.collectors.packages import _OPENSSH_RE, _OPENSSL_RE
+
+    cases = {
+        b"\0OpenSSL 1.1.1k  FIPS 25 Mar 2021\0": "1.1.1k",  # RHEL 8 family
+        b"\0OpenSSL 1.1.1d FIPS  10 Sep 2019\0": "1.1.1d",  # Fedora
+        b"\0OpenSSL 1.0.2zl  3 Jan 2025\0": "1.0.2zl",  # Photon 3
+        b"\0OpenSSL 3.0.13 30 Jan 2024\0": "3.0.13",
+        b"\0OpenSSL 1.1.1l-fips  24 Aug 2021 SUSE release 150400.7.60.2\0": "1.1.1l",  # SUSE
+    }
+    for blob, want in cases.items():
+        m = _OPENSSL_RE.search(blob)
+        assert m and m.group(2).decode() == want, blob
+    assert _OPENSSH_RE.search(b"OpenSSH_6.6.1p1 ").group(1) == b"6.6.1p1"
+    assert _OPENSSH_RE.search(b"OpenSSH_9.6p1, ").group(1) == b"9.6p1"

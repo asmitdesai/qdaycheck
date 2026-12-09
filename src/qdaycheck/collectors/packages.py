@@ -57,8 +57,12 @@ def package_versions(host: Host) -> tuple[dict[str, str], str | None]:
     return {}, None
 
 
-_OPENSSH_RE = re.compile(rb"OpenSSH_(\d+\.\d+(?:p\d+)?)(?![\d.*])")
-_OPENSSL_RE = re.compile(rb"(OpenSSL|LibreSSL) (\d+\.\d+\.\d+[a-z]?) +\d{1,2} [A-Z][a-z]{2} \d{4}")
+_OPENSSH_RE = re.compile(rb"OpenSSH_(\d+\.\d+(?:\.\d+)?(?:p\d+)?)(?![\d.*])")
+# Red Hat and SUSE builds insert a tag before the date ("OpenSSL 1.1.1k  FIPS 25 Mar 2021"), and
+# 1.0.2 letter releases run past z ("1.0.2zl").
+_OPENSSL_RE = re.compile(
+    rb"(OpenSSL|LibreSSL) (\d+\.\d+\.\d+[a-z]{0,2})(?:-[A-Za-z0-9]+)? +(?:[A-Za-z][A-Za-z0-9-]* +)?\d{1,2} [A-Z][a-z]{2} \d{4}"
+)
 MAX_SCAN = 64 * 1024 * 1024
 
 

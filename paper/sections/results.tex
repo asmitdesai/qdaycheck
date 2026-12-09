@@ -14,13 +14,15 @@
 \subsection{Thirteen years of defaults (RQ1)}
 \label{sec:timeline}
 
-Figure~\ref{fig:timeline} shows the default posture of every release. No release before 2022
-offers a PQ key exchange in SSH, and none before 2025 negotiates ML-KEM in TLS. After the upstream
+Figure~\ref{fig:timeline} shows the default posture of every release. With release-day packages, no release before 2022
+offers a PQ key exchange in SSH (Photon~4, a 2021 release, offers one today only through an
+update), and none before 2025 negotiates ML-KEM in TLS. After the upstream
 defaults, the distributions split into three groups.
 
 \paragraph{Followers} ship upstream's default order unchanged and adopt PQ with their next release:
-Alpine from 3.16 (May 2022), Ubuntu from 22.10, Debian from 12, and Arch from its first
-OpenSSH~9.0 snapshot. Each moved from \texttt{sntrup761} to ML-KEM with OpenSSH~10.0 and OpenSSL~3.5.
+Ubuntu from 22.04 (OpenSSH~8.9, which offers \texttt{sntrup761} after the classical curves;
+preferred from 22.10), Alpine from 3.16 (May 2022), Debian from 12, and Arch from its first
+OpenSSH~8.9 snapshot. Each moved from \texttt{sntrup761} to ML-KEM with OpenSSH~10.0 and OpenSSL~3.5.
 
 \paragraph{Policy-driven} distributions generate algorithm lists from a crypto policy. Fedora,
 RHEL~9 and its rebuilds kept \texttt{sntrup761} out of \texttt{DEFAULT} because it is not
@@ -54,8 +56,9 @@ Ubuntu, Debian, and Fedora we use release-day package state, reconstructed for \
 for these three the release-day delays equal the delays measured on today's packages, so no
 feature arrived only by update. The other rows use today's packages, which can credit a release
 with a feature that arrived later; where a release's only PQ exchange is ML-KEM but the release
-predates the ML-KEM default, we mark the cell ``upd.'' instead. Alpine follows within a month and
-Ubuntu within one interim release. Debian's next stable release came 14~months after OpenSSH~9.0
+predates the ML-KEM default, we mark the cell ``upd.'' instead. Ubuntu offered PQ on the day of 22.04's release and Alpine
+within a month. Azure Linux~2 offers PQ with today's packages (OpenSSH~8.9); we cannot tell whether
+it did at release. Debian's next stable release came 14~months after OpenSSH~9.0
 and 4 after ML-KEM. Fedora took 42~months for the first PQ default, because it skipped
 \texttt{sntrup761} by design: its maintainers called the exclusion ``a deliberate decision'' since
 the algorithm is not NIST-approved~\cite{rh-bz2335948}. The RHEL family adopted ML-KEM with EL10,
@@ -185,13 +188,21 @@ profiles do on current releases: guidance from DISA, CIS, Mozilla, the Complianc
 (the SCAP Security Guide that OpenSCAP and Red Hat's compliance tooling apply), dev-sec's Ansible
 and Chef roles, ssh-audit, a widely used hardening script, and the RHEL crypto policies.
 We apply each profile only to the OS family it was written for (\S\ref{sec:corpus}), \nHardRuns
-configurations in all. \nHardPQBase of them start from a release whose default negotiates PQ; the
-rest (Rocky~9) are classical before hardening and cannot get worse. Of those \nHardPQBase,
-\nHardLost (\nHardLostPct\%) become classical: in \nHardLostClassical the hardened server no longer
-offers PQ at all (one of them because \texttt{sshd} no longer starts), and in \nHardLostClientOnly the
-server still offers \texttt{sntrup761} but the distribution's own client does not use it
-(classical$^\ast$ in Figure~\ref{fig:hardening}). \nHardProfilesNoPQ of the \nHardProfiles
-profiles never yield PQ on any release. Four behaviours appear.
+configurations in all, and use the metric of \S\ref{sec:capable}: does the hardened \texttt{sshd}
+offer a PQ exchange? \nHardPQBase configurations start from a release whose \texttt{sshd} offers PQ.
+Of these, \nHardLost (\nHardLostPct\%) no longer offer it, one of them because \texttt{sshd} no
+longer starts. Figure~\ref{fig:hardening} shows the default-client outcome, which adds
+\nHardLostClientOnly configurations (classical$^\ast$) where the hardened server still offers
+\texttt{sntrup761} but the distribution's own client does not use it. The other \nHardNoBase
+configurations are on Rocky~9, whose \texttt{sshd} offers no PQ before hardening, so no guide can
+make it worse; \nHardGained make it better. They are the CIS deny list and the dev-sec collection. We install every
+profile as a drop-in that sorts first (Appendix~\ref{app:profiles}); on Rocky~9 it precedes
+\texttt{50-redhat.conf}, which includes the crypto-policy back-end, and OpenSSH uses the first
+value it reads. dev-sec's list names \texttt{sntrup761} explicitly, and the CIS deny list's
+\texttt{-}-prefixed value subtracts from OpenSSH's compiled-in default, which offers it. A drop-in
+that sorts first thus bypasses the crypto policy entirely, which is also why every allow-list guide
+overrides it. \nHardProfilesNoPQ of the
+\nHardProfiles profiles never leave PQ offered on any release. Four behaviours appear.
 
 \paragraph{Classical allow lists remove PQ everywhere.} The DISA STIG for Ubuntu~24.04, the CIS
 allow list, Mozilla's ``Modern'' OpenSSH guidance, ComplianceAsCode's FIPS value and its STIG and CIS
@@ -211,12 +222,11 @@ from elsewhere gets PQ, while the host's own clients and those of its RHEL-famil
 \paragraph{Guides are starting to catch up, with a catch.} ComplianceAsCode's newest CIS value, for
 Debian~13, puts \texttt{mlkem768x25519-sha256} first and yields ML-KEM wherever OpenSSH knows it.
 On Ubuntu~24.04 (OpenSSH~9.6), which does not, the same list is rejected and \texttt{sshd} does
-not start; on Rocky~9 we do not apply it, since it targets Debian. A forward-looking list must therefore be written per OpenSSH version.
+not start. A forward-looking list must therefore be written per OpenSSH version.
 
 \paragraph{Deny lists and policies keep PQ.} CIS's deny-list form removes only weak algorithms
-and so keeps upstream's PQ default. On the RHEL family, ComplianceAsCode's own profiles set SSH
-algorithms through the crypto policy rather than \texttt{KexAlgorithms}, so their effect is that of
-the policy they select. The \texttt{FUTURE} policy keeps ML-KEM. \texttt{FIPS}
+and so keeps upstream's PQ default. The \texttt{FUTURE} policy keeps ML-KEM where \texttt{DEFAULT} has it (EL10, Fedora~44)
+and adds no PQ on EL9. \texttt{FIPS}
 yields \texttt{mlkem768nistp256} on EL10 and Fedora~44, but classical ECDH P-256 on EL9.
 
 \paragraph{TLS.} The same pattern holds for TLS. nginx with a certificate and nothing else accepts

@@ -63,12 +63,13 @@ equally; they describe what each release ships, not how many hosts run it (\S\re
     on an otherwise PQ host (\S\ref{sec:clients}).
   \item \textbf{Hardening guides remove PQ.} We apply \nHardProfiles published hardening profiles
     to current releases of the OS family each one targets. Of \nHardPQBase configurations whose
-    unhardened baseline negotiates PQ, \nHardLost (\nHardLostPct\%) become classical. Guides written
+    unhardened \texttt{sshd} offers PQ, \nHardLost (\nHardLostPct\%) no longer offer it. Guides written
     before PQ defaults pin classical allow lists; guides that do include PQ pin
     \texttt{sntrup761}, which RHEL-family clients cannot speak (\S\ref{sec:hardening}). The TLS
     equivalent holds: Mozilla's widely copied curve list makes nginx refuse ML-KEM.
-  \item \textbf{Time to a stable release differs by an order of magnitude.} Alpine shipped each
-    upstream PQ default in a stable release within a month and Ubuntu within six; Debian's first
+  \item \textbf{Time to a stable release differs by an order of magnitude.} Ubuntu offered PQ in
+    the release that shipped with OpenSSH's first PQ default, and Alpine within a month; both
+    shipped ML-KEM within six months; Debian's first
     stable release with a PQ default came 14 months later and Fedora's 42. For Ubuntu, Debian, and
     Fedora, release-day reconstruction confirms these delays (\S\ref{sec:timeline}).
   \item \textbf{Applications mostly inherit PQ, with exceptions.} \nAppsAnyPQ of \nApps popular

@@ -15,7 +15,7 @@ standardised this was a deliberate compliance choice; today RHEL~9, its rebuilds
 Linux~2023 still ship an ML-KEM-capable OpenSSH and OpenSSL behind a policy that leaves it out, and
 the policy reaches outbound traffic too: package managers offered ML-KEM exactly when the system
 default did, in all \nClPkgAgreeTotal images we checked. Widely used hardening guides, including
-the DISA STIG, CIS, ComplianceAsCode, and Mozilla's OpenSSH guidance, turn \nHardLost of
-\nHardPQBase PQ configurations classical. A version-only check mislabels every capable-but-off
+the DISA STIG, CIS, ComplianceAsCode, and Mozilla's OpenSSH guidance, stop \texttt{sshd}
+offering PQ in \nHardLost of \nHardPQBase configurations that offered it before. A version-only check mislabels every capable-but-off
 case; file-only scanners, ours and an existing one, get them right where they answer. We release
 the tool, pipeline, and data.

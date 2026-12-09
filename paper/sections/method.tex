@@ -149,9 +149,11 @@ Debian and Ubuntu; distribution-neutral guides to all), \nHardRuns runs in total
 recommendations, Mozilla's OpenSSH guidelines, five values from ComplianceAsCode's SCAP Security Guide (FIPS,
 STIG, and its CIS values for Ubuntu~22.04, Ubuntu~24.04, and Debian~13), the dev-sec Ansible
 and Chef roles, ssh-audit's Ubuntu~24.04 guide, the konstruktoid hardening script, and the
-crypto-policy \texttt{FUTURE} and \texttt{FIPS} profiles. ComplianceAsCode's own RHEL profiles
-configure SSH through the crypto policy rather than \texttt{KexAlgorithms}; the policy profiles
-stand in for them.
+crypto-policy \texttt{FUTURE} and \texttt{FIPS} profiles. ComplianceAsCode's \texttt{sshd\_use\_strong\_kex} rule, which sets
+\texttt{KexAlgorithms} to the FIPS value, carries RHEL~8--10 identifiers and a PCI-DSS reference,
+so it can be applied on the RHEL family; ComplianceAsCode marks it legacy there and recommends the
+crypto policy instead~\cite{ssg-strong-kex}. We therefore apply the FIPS value to all families and
+the crypto-policy profiles to the RHEL family.
 Appendix~\ref{app:profiles} gives each profile's exact setting and source.
 
 \paragraph{macOS.} macOS has no container images. We scan GitHub's macOS~15 and~26 runners and a

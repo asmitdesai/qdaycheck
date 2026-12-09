@@ -291,20 +291,23 @@ def numbers(all_rows) -> dict[str, object]:
     def is_pq(k):
         return k.startswith(("mlkem", "sntrup"))
 
-    pqbase = [x for x in hard if is_pq(base_neg.get((x["distro"], x["release"]), ""))]
-    lost = [x for x in pqbase if not is_pq(x.get("o_ssh_negotiated") or "")]
+    # same metric as RQ2: does sshd offer a PQ exchange (before and after hardening)
+    base_off = {(x["distro"], x["release"]): b(x.get("o_sshd_pq")) for x in cur}
+    pqbase = [x for x in hard if base_off.get((x["distro"], x["release"]))]
+    lost = [x for x in pqbase if not b(x.get("o_sshd_pq"))]
     n["HardPQBase"] = len(pqbase)
-    n["HardLostPct"] = round(100 * len(lost) / len(pqbase)) if pqbase else 0
-    # of the lost cases, those where sshd still offers PQ but the distro's own client does not use it
-    n["HardLostClientOnly"] = sum(1 for x in lost if b(x.get("o_sshd_pq")))
+    n["HardNoBase"] = len(hard) - len(pqbase)
+    n["HardGained"] = sum(1 for x in hard if not base_off.get((x["distro"], x["release"])) and b(x.get("o_sshd_pq")))
     n["HardLost"] = len(lost)
+    n["HardLostPct"] = round(100 * len(lost) / len(pqbase)) if pqbase else 0
+    # default-client view: sshd still offers PQ but the distro's own client does not use it
+    n["HardLostClientOnly"] = sum(1 for x in pqbase if b(x.get("o_sshd_pq")) and not is_pq(x.get("o_ssh_negotiated") or ""))
+    n["HardLostNeg"] = sum(1 for x in pqbase if not is_pq(x.get("o_ssh_negotiated") or ""))
     n["HardProfiles"] = len({x.get("profile") for x in hard})
     n["HardBroken"] = sum(1 for x in hard if not x.get("o_ssh_negotiated"))
-    # server no longer offers PQ (including the run where sshd does not start)
-    n["HardLostClassical"] = n["HardLost"] - n["HardLostClientOnly"]
     byp = {}
     for x in hard:
-        byp.setdefault(x["profile"], []).append(is_pq(x.get("o_ssh_negotiated") or ""))
+        byp.setdefault(x["profile"], []).append(bool(b(x.get("o_sshd_pq"))))
     n["HardProfilesNoPQ"] = sum(1 for v in byp.values() if not any(v))
     n["HardProfilesKeepAll"] = sum(1 for v in byp.values() if all(v))
 
@@ -474,7 +477,7 @@ def write_delay_table(rows, path):
     """Months from an upstream default to the first release that has it.
     Release-day (ga) rows where measured, else today's packages (marked)."""
     tests = {
-        "ssh_pq": lambda x: b(x.get("o_sshd_pq_first")) is True,
+        "ssh_pq": lambda x: b(x.get("o_sshd_pq")) is True,
         "ssh_mlkem": lambda x: (x.get("o_ssh_negotiated") or "").startswith("mlkem"),
         "tls_mlkem": lambda x: b(x.get("o_tls_negotiated_pq")) is True,
     }
