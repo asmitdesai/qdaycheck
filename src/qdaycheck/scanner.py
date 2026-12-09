@@ -58,6 +58,19 @@ def build_inventory(collected: dict) -> list[dict]:
                 "name": o.get("flavor") or "openssl",
                 "version": o["version"],
                 "source": o.get("source"),
+                **({"path": o["path"]} if o.get("path") else {}),
+            }
+        )
+    if o.get("system"):
+        sysl = o["system"]
+        inv.append(
+            {
+                "kind": "library",
+                "name": sysl["flavor"] or "openssl",
+                "version": sysl["version"],
+                "source": sysl["source"],
+                "path": sysl["path"],
+                "role": "os-system",
             }
         )
     for role, cfg_key in (("server", "server_config"), ("client", "client_config")):
@@ -127,6 +140,9 @@ def scan(
                 "openssh_server": s["server"].get("version"),
                 "openssl": collected["openssl"].get("version"),
                 "openssl_flavor": collected["openssl"].get("flavor"),
+                "openssl_path": collected["openssl"].get("path"),
+                "system_tls": (collected["openssl"].get("system") or {}).get("version"),
+                "system_tls_flavor": (collected["openssl"].get("system") or {}).get("flavor"),
             },
         },
         "score": engine.score(findings),

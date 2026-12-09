@@ -253,3 +253,20 @@ def test_openssh_89_offers_sntrup_but_not_first():
     assert "sntrup761x25519-sha512@openssh.com" in kex
     assert not facts.is_pq_kex(kex[0])
     assert not any(facts.is_pq_kex(k) for k in facts.default_kex("8.8p1"))
+
+
+def test_macos_reports_apple_libressl_separately():
+    from qdaycheck.collectors import openssl as ossl
+    from qdaycheck.host import CommandResult, FakeHost
+
+    host = FakeHost(
+        files={"/System/Library/CoreServices/SystemVersion.plist": "<plist/>"},
+        commands={
+            "openssl version -a": CommandResult(0, "OpenSSL 3.6.0 1 Oct 2025\nOPENSSLDIR: \"/opt/homebrew/etc/openssl@3\"\n", ""),
+            "/usr/bin/openssl version": CommandResult(0, "LibreSSL 3.3.6\n", ""),
+        },
+    )
+    out = ossl.collect(host)
+    assert out["flavor"] == "openssl" and out["version"].startswith("3.6")
+    assert out["system"]["flavor"] == "libressl"
+    assert out["system"]["version"] == "3.3.6"

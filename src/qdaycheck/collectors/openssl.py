@@ -146,8 +146,35 @@ def system_groups(host: Host, version: str | None, openssldir: str | None) -> di
     return result
 
 
+APPLE_OPENSSL = "/usr/bin/openssl"
+MACOS_MARKER = "/System/Library/CoreServices/SystemVersion.plist"
+
+
+def _apple_system(host: Host, path_openssl: str | None) -> dict | None:
+    """On macOS the `openssl` on PATH is often Homebrew's or Anaconda's, while
+    the OS's own tools (curl, ssh-keygen helpers, scripts) use Apple's
+    /usr/bin/openssl (LibreSSL). Report that one separately so a PQ-capable
+    Homebrew OpenSSL is not mistaken for the system TLS stack."""
+    if not host.live or not host.exists(MACOS_MARKER):
+        return None
+    if path_openssl == APPLE_OPENSSL:
+        return None
+    res = host.run([APPLE_OPENSSL, "version"])
+    if not res or res.returncode != 0:
+        return None
+    flavor, ver = facts.parse_openssl_version(res.output)
+    if not ver:
+        return None
+    return {"flavor": flavor, "version": ver, "path": APPLE_OPENSSL,
+            "source": f"{APPLE_OPENSSL} version"}
+
+
 def collect(host: Host) -> dict:
     out = _version(host)
+    out["path"] = host.which("openssl") if out.get("source") == "openssl version" else None
+    system = _apple_system(host, out["path"])
+    if system:
+        out["system"] = system
     if out["flavor"] in (None, "openssl"):
         out["tls"] = system_groups(host, out["version"], out.get("openssldir"))
     else:
