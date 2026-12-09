@@ -223,7 +223,9 @@ class Job:
 
     def _pull(self) -> None:
         ref = self.e["image"]
-        for attempt in range(3):
+        if self.e.get("local"):  # imported by measure/cloud.py, nothing to pull
+            attempt, p = 0, subprocess.CompletedProcess([], 0, "", "")
+        for attempt in range(0 if self.e.get("local") else 3):
             p = sh(
                 ["docker", "pull", "-q", "--platform", self.platform, ref], timeout=900, check=False
             )

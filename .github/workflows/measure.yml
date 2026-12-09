@@ -22,6 +22,9 @@ on:
       platform:
         description: docker platform
         default: linux/amd64
+      cloud:
+        description: "yes = measure only the cloud (VM) images in corpus/cloud.yaml"
+        default: "no"
   push:
     branches: ["measure/**"]
     paths: ["measure/**", ".github/workflows/measure.yml"]
@@ -31,6 +34,7 @@ permissions:
 
 jobs:
   shard:
+    if: ${{ inputs.cloud != 'yes' }}
     runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
     timeout-minutes: 300
     strategy:
@@ -59,6 +63,31 @@ jobs:
         if: always()
         with:
           name: results-${{ matrix.shard }}
+          path: results/
+          if-no-files-found: ignore
+
+  cloud:
+    # Official VM images: imported as root filesystems, then measured like containers.
+    if: ${{ inputs.cloud == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync
+      - run: sudo apt-get update -q && sudo apt-get install -y -q qemu-utils
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - name: Import cloud images
+        run: sudo "$(uv run which python)" measure/cloud.py measure/corpus/cloud.yaml
+      - name: Measure
+        run: uv run python measure/run.py measure/corpus/cloud.yaml -o results -j 2 --variants base
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-cloud
           path: results/
           if-no-files-found: ignore
 
@@ -107,7 +136,7 @@ jobs:
           if-no-files-found: ignore
 
   aggregate:
-    needs: [shard, macos, live]
+    needs: [shard, cloud, macos, live]
     if: always()
     runs-on: ubuntu-latest
     steps:
