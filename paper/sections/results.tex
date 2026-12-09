@@ -136,7 +136,11 @@ exchange was \texttt{sntrup761}, which Fedora and RHEL left out deliberately bec
 NIST-approved~\cite{rh-bz2335948}; before FIPS~203 (August 2024) there was no approved hybrid, and
 we do not count these as lapses. The remaining \nSshOffMlkemPolicy ship an ML-KEM-capable OpenSSH
 behind a policy that omits it: Fedora~41 and~42, and, still supported today, RHEL~9, AlmaLinux~9,
-Rocky~9, Oracle Linux~9, CentOS Stream~9, and Amazon Linux~2023. Only these are clear gaps.
+Rocky~9, Oracle Linux~9, CentOS Stream~9, and Amazon Linux~2023. Only these leave out an approved
+hybrid that the shipped software supports. For RHEL~9 this is also deliberate: in reply to our
+notice, a crypto-policies maintainer stated that PQ ``is intentionally opt-in on 9 through PQ
+subpolicy because of stability/compatibility'' \cpreply. The trade-off is a policy choice for a
+stable release, not an oversight; its effect is that hosts which never opt in stay classical.
 
 The last TLS case is Azure Linux~3. Its \texttt{openssl list} reports ML-KEM although its OpenSSL
 is 3.3, which predates OpenSSL's own ML-KEM, so the support must come from a provider; we have not
