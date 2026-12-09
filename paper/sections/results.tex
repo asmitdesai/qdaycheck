@@ -89,6 +89,17 @@ Alpine~3.14--3.15, early Arch snapshots, Photon~4, Azure Linux~2). The last TLS 
 Linux~3, whose OpenSSL~3.3 reports ML-KEM support (OpenSSL added ML-KEM only in 3.5, so presumably
 through a provider) but does not include it in the default group list.
 
+\paragraph{A natural experiment.} RHEL~9 and RHEL~10 (and their rebuilds) now ship the
+\emph{same} OpenSSH~9.9p1 and OpenSSL~3.5.9 builds, yet RHEL~10 negotiates
+\texttt{mlkem768x25519-sha256} and \texttt{X25519MLKEM768} by default while RHEL~9 negotiates
+\texttt{curve25519-sha256} and \texttt{X25519}. With software held constant, the policy alone
+decides. Upstream crypto-policies added hybrid ML-KEM to \texttt{LEGACY}, \texttt{DEFAULT}, and
+\texttt{FUTURE} on 24~March~2025~\cite{cp-mlkem-commit}. Fedora~43 is the first Fedora release to
+ship it: Fedora~42, which branched earlier, keeps an ML-KEM-capable OpenSSH~9.9 behind a policy that
+omits it. RHEL~9 received the new OpenSSH and OpenSSL through updates but not the policy change, so
+twenty months after the upstream change its default remains classical. Package updates, in other
+words, bring \emph{capability}; only a policy change brings \emph{use}.
+
 \begin{table}[t]
 \small
 \caption{Where PQ is capable but off, by the file that sets the effective algorithm list.}
