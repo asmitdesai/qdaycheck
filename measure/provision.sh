@@ -96,7 +96,7 @@ dnf|yum)
   if [ "$POCKET" = ga ]; then
     # release-day state: the GA repo only, with installed packages synced down to it
     DNFOPT="--disablerepo=updates*"
-    ds_out=$($PM -y $DNFOPT distro-sync 2>&1) || ds_out=$($PM -y $DNFOPT --allowerasing distro-sync 2>&1) \
+    ds_out=$($PM -y $DNFOPT distro-sync 2>&1) || ds_out=$($PM -y $DNFOPT distro-sync --allowerasing 2>&1) \
       || log "ga distro-sync failed: $(echo "$ds_out" | grep -v '^ *$' | tail -3 | tr '\n' ' ' | cut -c1-300)"
   fi
   $PM -y $DNFOPT install $pkgs || {
