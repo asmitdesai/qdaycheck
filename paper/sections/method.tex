@@ -44,32 +44,40 @@ accepts ML-KEM continues the handshake, and one that does not sends a HelloRetry
 classical group. Both probes let an administrator check a live service, and let our pipeline observe
 each image from outside.
 
-\paragraph{Comparison.} Table~\ref{tab:tools} compares \tool with related open-source tools.
-ssh-audit~\cite{sshaudit} and testssl.sh~\cite{testssl} audit one live SSH or TLS endpoint from the
-network. pqc-readiness~\cite{aclater} scans Linux hosts and emits a CBOM. \tool is, to our
-knowledge, the only one that covers macOS hosts, reads configuration offline, and has been
-validated against ground truth.
+\paragraph{Comparison.} Table~\ref{tab:tools} compares \tool with related open-source tools, as of
+their releases in December 2026. ssh-audit~\cite{sshaudit} and testssl.sh~\cite{testssl} audit one
+live SSH or TLS endpoint from the network. pqc-readiness~\cite{aclater} (v2.4.0) is the closest
+tool: it scans a Linux host or an offline root filesystem, reads the configuration files of common
+TLS servers (nginx, Apache, HAProxy, PostgreSQL), inventories package-signing keys, and emits a CBOM
+and SARIF. \tool differs in three ways: it treats macOS as a first-class target, including the
+system TLS stack and the keychain; it probes live endpoints over the network; and its verdicts
+have been validated against handshakes on \nRunsOK runs (\S\ref{sec:accuracy}). We also ran
+pqc-readiness on every image (\S\ref{sec:accuracy}).
 
 \begin{table}[t]
 \small
-\caption{Open-source tools for PQ readiness. \checkmark: supported; $\circ$: partial.
-\todo{verify each cell against the tools' current releases at data freeze}}
+\caption{Open-source tools for PQ readiness (December 2026 releases). \checkmark: supported;
+$\circ$: partial or best effort; --: not supported.}
 \label{tab:tools}
 \setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lcccc}
 \toprule
  & \tool & pqc-readiness & ssh-audit & testssl.sh \\
 \midrule
-Linux host, offline files & \checkmark & \checkmark & -- & -- \\
+Linux host, incl.\ offline root & \checkmark & \checkmark & -- & -- \\
 macOS host & \checkmark & $\circ$ & -- & -- \\
 SSH key exchange & \checkmark & \checkmark & \checkmark & -- \\
-TLS groups & \checkmark & \checkmark & -- & \checkmark \\
-Live endpoint probe & \checkmark & -- & \checkmark & \checkmark \\
+TLS library and groups & \checkmark & \checkmark & -- & \checkmark \\
+TLS server config files & -- & \checkmark & -- & -- \\
+Package-signing keys & -- & \checkmark & -- & -- \\
+Remote endpoint probe & \checkmark & -- & \checkmark & \checkmark \\
+Local services by handshake & \checkmark & $\circ$ & -- & -- \\
 CBOM output & \checkmark & \checkmark & -- & -- \\
 Dashboard & \checkmark & -- & -- & -- \\
-Accuracy vs.\ ground truth & \checkmark & -- & -- & -- \\
+Validated vs.\ handshakes & \checkmark & -- & -- & -- \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \section{Measurement Methodology}
@@ -91,6 +99,7 @@ which yields a true historical series. In total the corpus has \nImages images.
 \small
 \caption{Distribution corpus. Variants: b = base, c = current, g = release day.}
 \label{tab:corpus}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lrll}
 \toprule
 distribution & releases & years & variants \\
@@ -108,7 +117,7 @@ Tumbleweed, Wolfi, Kali & 3 & rolling & b c \\
 \midrule
 total & \nImages & & \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \paragraph{Application images.} We add \nApps widely pulled application images in five
@@ -173,7 +182,8 @@ with Docker; Docker Hub images are pulled through a registry mirror. A full run 
 image--variant pairs takes about 30 minutes, and \nRunsOK complete. Every result records the
 image digest, provisioning log, any archive fallback used, and all raw tool output. Release-day
 state is reconstructed from archives with fixed dates, so it does not drift; the \emph{current}
-variant does, which is why we pin the dataset to a single run on 1 March 2027 \todo{data freeze}.
+variant does, so the dataset we report is pinned to one full run, whose date and image digests the
+artifact records.
 Every number and figure in this paper is generated from that run's output by a script in the
 artifact.
 

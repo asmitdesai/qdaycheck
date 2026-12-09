@@ -61,7 +61,7 @@ Apr 2025) to the first release of each distribution that negotiates it by defaul
 packages where reconstructed; $^\dagger$: today's packages. ``upd.'': reached an older release
 through an update. ``--'': not yet.}
 \label{tab:delay}
-\input{generated/tab-delay.tex}
+\resizebox{\columnwidth}{!}{\input{generated/tab-delay.tex}}
 \end{table}
 
 \paragraph{Key generation.} Upstream OpenSSH changed \texttt{ssh-keygen}'s default from RSA to
@@ -173,7 +173,7 @@ self-hosted applications and databases lag most.
 \caption{Application images by category: images with at least one PQ-by-default TLS stack, with
 only PQ-by-default stacks (among those with a known default), and with no OpenSSL newer than 3.4.}
 \label{tab:apps}
-\input{generated/tab-apps.tex}
+\resizebox{\columnwidth}{!}{\input{generated/tab-apps.tex}}
 \end{table}
 
 Table~\ref{tab:live} shows what happens when servers actually run. 15 of 18 accept ML-KEM with a
@@ -217,8 +217,9 @@ system \texttt{curl} stay classical on a machine whose native apps are post-quan
 
 On the consumer Mac, the \texttt{openssl} first in \texttt{PATH} was a package manager's
 OpenSSL~3.0, not Apple's LibreSSL. A scanner that follows \texttt{PATH} reports the toolchain the
-user installed, which is right for that user's scripts but not for the operating system; our
-pipeline records both views. \todo{make \tool report Apple's system TLS stack separately}
+user installed, which is right for that user's scripts but not for the operating system. \tool
+therefore reports both: the library on \texttt{PATH}, with its location, and Apple's
+\texttt{/usr/bin/openssl} as the operating system's own stack, in the inventory and the CBOM.
 
 \subsection{What an Internet scan can infer}
 \label{sec:banners}

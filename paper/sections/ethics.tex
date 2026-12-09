@@ -1,4 +1,4 @@
-\section{Ethics and Disclosure}
+\section{Ethics Considerations}
 \label{sec:ethics}
 
 All measurements run on infrastructure we control: public container images started in our own
@@ -6,9 +6,12 @@ virtual machines, servers we launched ourselves, and machines we own. We scan no
 and collect no data about people. The consumer Mac's report was redacted before analysis: host
 name, user name, home-directory paths, personal SSH keys, and key fingerprints were removed.
 
-Our findings concern public defaults and public guidance rather than vulnerabilities in a
-specific deployment, but they could still change what maintainers ship. Before publication we are
-reporting the capable-but-off results to the affected distributions (Fedora, Red Hat, Amazon
-Linux, SUSE, Microsoft Azure Linux) and the hardening results to the maintainers of the DISA STIG,
-CIS benchmarks, Mozilla's guidelines, dev-sec, and ssh-audit, along with the configuration
-changes that would keep PQ key exchange. \todo{dates, recipients, and responses}
+Our findings concern public defaults and public guidance rather than a vulnerability in any
+deployment: nothing we report lets an attacker break a session today, and every configuration we
+describe is already public. They could still change what maintainers ship, so we are notifying,
+before this paper is public, the affected distributions (Fedora, Red Hat, Amazon Linux, SUSE,
+Microsoft Azure Linux) of the capable-but-off results, and the maintainers of the DISA STIG, the
+CIS benchmarks, Mozilla's guidelines, dev-sec, and ssh-audit of the hardening results. Each
+notice gives the affected releases or profiles, the file that removes PQ key exchange, and the
+change that would keep it. Because there is nothing to exploit, we set no embargo; we will
+report the responses in the final version of this paper.

@@ -1,0 +1,56 @@
+% USENIX Security '27, cycle 2 submission (double-blind).
+% Register by Jan 19 2027, submit by Jan 26 2027 (AoE); artifacts by Jan 29.
+% Limit: 13 pages of body text; references and appendices do not count.
+% Official template: usenix-2020-09.sty with the usenix2019_v3 preamble. Do not change fonts or spacing.
+\documentclass[letterpaper,twocolumn,10pt]{article}
+\usepackage{usenix-2020-09}
+
+\usepackage{graphicx}
+\usepackage{amssymb}
+\usepackage{xspace}
+\xspaceaddexceptions{\%}
+\usepackage{booktabs}
+\usepackage{multirow}
+
+% Double-blind: the tool keeps its public name only after acceptance.
+\newif\ifanon \anontrue
+\ifanon
+  \newcommand{\tool}{\textsc{PQScan}\xspace}
+  \newcommand{\artifacturl}{\url{https://anonymous.4open.science/r/TODO}}
+\else
+  \newcommand{\tool}{\textsf{qdaycheck}\xspace}
+  \newcommand{\artifacturl}{\url{https://github.com/asmitdesai/qdaycheck}}
+\fi
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\Description}[1]{}
+
+\InputIfFileExists{generated/numbers.tex}{}{\input{numbers-placeholder}}
+
+\begin{document}
+\sloppy
+
+\date{}
+\title{\Large \bf Capable but Off: Measuring the Default Post-Quantum Posture\\of Linux and macOS Hosts}
+\author{{\rm Anonymous submission}}
+
+\maketitle
+
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+\input{sections/intro}
+\input{sections/background}
+\input{sections/method}
+\input{sections/results}
+\input{sections/related}
+\input{sections/discussion}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\appendix
+\input{sections/ethics}
+\input{sections/appendix}
+
+\end{document}
