@@ -233,3 +233,23 @@ def test_ssh_kexinit_probe():
         sshprobe.negotiate(["mlkem768x25519-sha256", "curve25519-sha256"], r.kex)
         == "curve25519-sha256"
     )
+
+
+def test_openssl_cnf_line_continuation(tmp_path):
+    from qdaycheck.collectors.openssl import parse_cnf
+    from qdaycheck.host import Host
+
+    etc = tmp_path / "etc" / "ssl"
+    etc.mkdir(parents=True)
+    (etc / "openssl.cnf").write_text("[tls]\nGroups = X25519MLKEM768:\\\n    X25519\n")
+    sections, _ = parse_cnf(Host(root=str(tmp_path)), "/etc/ssl/openssl.cnf")
+    assert sections["tls"]["Groups"] == "X25519MLKEM768:X25519"
+
+
+def test_openssh_85_to_89_offer_sntrup_but_not_first():
+    from qdaycheck import facts
+
+    kex = facts.default_kex("8.9p1")
+    assert "sntrup761x25519-sha512@openssh.com" in kex
+    assert not facts.is_pq_kex(kex[0])
+    assert not any(facts.is_pq_kex(k) for k in facts.default_kex("8.4p1"))

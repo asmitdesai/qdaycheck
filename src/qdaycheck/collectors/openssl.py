@@ -73,6 +73,8 @@ def _parse_into(host, path, sections, files, current, depth) -> str:
             current = _parse_into(host, e, sections, files, current, depth + 1)
         return current
     files.append(path)
+    # a trailing backslash continues the value on the next line (OpenSSL 4.0 configs use it)
+    text = re.sub(r"\\\r?\n[ \t]*", "", text)
     for raw in text.splitlines():
         line = raw.split("#", 1)[0].strip()
         if not line:
