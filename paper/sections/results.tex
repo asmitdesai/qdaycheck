@@ -271,7 +271,7 @@ in its offline mode on the same root filesystems, \nPqrRuns distribution and har
 scored it against the same ground truth (Table~\ref{tab:h2h}). Where either tool gives a verdict, it
 is almost always right: the two file-only scanners differ in coverage, not in accuracy.
 pqc-readiness gives no \texttt{sshd} verdict on
-\the\numexpr\nH2hSshdTruth-\nH2hSshdBaseAnswered\relax{} runs, among them every run of the CIS
+\nPqrSshdBaseMissing of \nPqrSshdTruth runs, among them every run of the CIS
 deny-list profile, which removes algorithms with OpenSSH's \texttt{-} prefix, and several images
 with OpenSSH~10. \tool gives no TLS verdict for images whose only OpenSSL predates 3.0, where the
 answer is trivially classical. pqc-readiness's one TLS error is a Wolfi image whose OpenSSL configuration
@@ -287,9 +287,9 @@ runs where it matches the oracle, out of all runs with ground truth.}
 \toprule
 question & ground truth & pqc-readiness & \tool \\
 \midrule
-\texttt{sshd} offers PQ & \nH2hSshdTruth & \nH2hSshdBaseAnswered{} / \nH2hSshdBaseAgree & \nH2hSshdToolAnswered{} / \nH2hSshdToolAgree \\
-\texttt{sshd} prefers PQ & \nH2hSshdFirstTruth & \nH2hSshdFirstBaseAnswered{} / \nH2hSshdFirstBaseAgree & \nH2hSshdFirstToolAnswered{} / \nH2hSshdFirstToolAgree \\
-TLS negotiates ML-KEM & \nH2hTlsTruth & \nH2hTlsBaseAnswered{} / \nH2hTlsBaseAgree & \nH2hTlsToolAnswered{} / \nH2hTlsToolAgree \\
+\texttt{sshd} offers PQ & \nPqrSshdTruth & \nPqrSshdBaseAnswered{} / \nPqrSshdBaseAgree & \nPqrSshdToolAnswered{} / \nPqrSshdToolAgree \\
+\texttt{sshd} prefers PQ & \nPqrSshdFirstTruth & \nPqrSshdFirstBaseAnswered{} / \nPqrSshdFirstBaseAgree & \nPqrSshdFirstToolAnswered{} / \nPqrSshdFirstToolAgree \\
+TLS negotiates ML-KEM & \nPqrTlsTruth & \nPqrTlsBaseAnswered{} / \nPqrTlsBaseAgree & \nPqrTlsToolAnswered{} / \nPqrTlsToolAgree \\
 \bottomrule
 \end{tabular}}
 \end{table}

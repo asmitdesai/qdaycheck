@@ -132,12 +132,13 @@ def numbers(all_rows) -> dict[str, object]:
         "Tls": ("b_tls_pq_first", "s_tls_pq_first", "o_tls_negotiated_pq"),
     }.items():
         truth = [x for x in h2h if b(x.get(ok_)) is not None]
-        n[f"H2h{key}Truth"] = len(truth)
+        n[f"Pqr{key}Truth"] = len(truth)
         for who, col in (("Base", bk), ("Tool", sk)):
             ans = [x for x in truth if b(x.get(col)) is not None]
-            n[f"H2h{key}{who}Answered"] = len(ans)
-            n[f"H2h{key}{who}Agree"] = sum(b(x.get(col)) == b(x.get(ok_)) for x in ans)
-    n["H2hDenylistMissed"] = sum(
+            n[f"Pqr{key}{who}Answered"] = len(ans)
+            n[f"Pqr{key}{who}Agree"] = sum(b(x.get(col)) == b(x.get(ok_)) for x in ans)
+    n["PqrSshdBaseMissing"] = n["PqrSshdTruth"] - n["PqrSshdBaseAnswered"]
+    n["PqrDenylistMissed"] = sum(
         1 for x in h2h if x.get("profile") == "cis-denylist" and b(x.get("o_sshd_pq")) is not None and b(x.get("b_sshd_pq")) is None
     )
 
