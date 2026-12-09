@@ -55,6 +55,7 @@ def row(r: dict) -> dict:
     vers = (st.get("host") or {}).get("versions") or {}
     out = {
         "id": r["id"],
+        "platform": r.get("platform"),
         "variant": r["variant"],
         "distro": t.get("distro"),
         "release": t.get("release"),

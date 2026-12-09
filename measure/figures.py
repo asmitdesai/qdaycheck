@@ -63,11 +63,12 @@ def tls_state(x):
     return None
 
 
-def os_rows(rows, variant="current"):
+def os_rows(rows, variant="current", platform="linux/amd64"):
     return [
         x
         for x in rows
         if x.get("variant") == variant
+        and (x.get("platform") or "linux/amd64") == platform
         and x.get("status") == "ok"
         and (x.get("kind") or "os") == "os"
     ]
