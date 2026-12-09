@@ -87,6 +87,7 @@ jobs:
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
       - name: Import cloud images
         run: sudo "$(uv run which python)" measure/cloud.py measure/corpus/cloud.yaml
+      - run: sudo chown -R "$(id -u):$(id -g)" results
       - name: Measure
         run: uv run python measure/run.py measure/corpus/cloud.yaml -o results -j 2 --variants base
       - uses: actions/upload-artifact@v4
