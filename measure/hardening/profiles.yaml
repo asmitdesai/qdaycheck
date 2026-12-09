@@ -2,7 +2,7 @@
 # provisioned image to see what each one does to post-quantum key exchange.
 # `sshd_kex` is written to /etc/ssh/sshd_config.d/00-qdaycheck-hardening.conf
 # (first value wins in sshd); `crypto_policy` runs update-crypto-policies --set.
-# Sources fetched 2026-12-08.
+# Sources fetched 2026-12-08 (first eight) and 2026-12-09 (the rest).
 profiles:
   - id: stig-ubuntu2404
     title: DISA STIG Canonical Ubuntu 24.04 LTS, UBTU-24-100840 (V-270669)
@@ -39,4 +39,33 @@ profiles:
     source: https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/10/html/security_hardening/using-system-wide-cryptographic-policies
     families: [dnf]
     crypto_policy: FIPS
+  # --- added 2026-12-09: ComplianceAsCode (SCAP Security Guide, used by OpenSCAP) and two popular scripts
+  - id: ssg-fips
+    title: ComplianceAsCode sshd_strong_kex, default and PCI-DSS value (FIPS-approved KEX)
+    source: https://github.com/ComplianceAsCode/content/blob/master/linux_os/guide/services/ssh/sshd_strong_kex.var
+    sshd_kex: ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  - id: ssg-cis-ubuntu2204
+    title: ComplianceAsCode sshd_strong_kex, cis_ubuntu2204 value (CIS Ubuntu 22.04)
+    source: https://github.com/ComplianceAsCode/content/blob/master/linux_os/guide/services/ssh/sshd_strong_kex.var
+    sshd_kex: curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  - id: ssg-cis-ubuntu2404
+    title: ComplianceAsCode sshd_strong_kex, cis_ubuntu2404 / cis_debian12 value
+    source: https://github.com/ComplianceAsCode/content/blob/master/linux_os/guide/services/ssh/sshd_strong_kex.var
+    sshd_kex: sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  - id: ssg-cis-debian13
+    title: ComplianceAsCode sshd_strong_kex, cis_debian13 value
+    source: https://github.com/ComplianceAsCode/content/blob/master/linux_os/guide/services/ssh/sshd_strong_kex.var
+    sshd_kex: mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  - id: ssg-stig-ordered
+    title: ComplianceAsCode sshd_use_approved_kex_ordered_stig, Ubuntu 22.04/24.04 and SLE value
+    source: https://github.com/ComplianceAsCode/content/blob/master/linux_os/guide/services/ssh/ssh_server/sshd_use_approved_kex_ordered_stig/rule.yml
+    sshd_kex: ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256
+  - id: konstruktoid
+    title: konstruktoid/hardening scripts/sshdconfig
+    source: https://github.com/konstruktoid/hardening/blob/master/scripts/sshdconfig
+    sshd_kex: curve25519-sha256@libssh.org,ecdh-sha2-nistp521,ecdh-sha2-nistp384,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256
+  - id: devsec-chef
+    title: dev-sec chef-ssh-hardening, kexs for OpenSSH 6.6+
+    source: https://github.com/dev-sec/chef-ssh-hardening/blob/master/libraries/devsec_ssh.rb
+    sshd_kex: curve25519-sha256@libssh.org,diffie-hellman-group-exchange-sha256
 targets: [ubuntu-24.04, ubuntu-26.04, debian-13, fedora-44, rocky-9, rocky-10, almalinux-10]

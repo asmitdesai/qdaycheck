@@ -73,6 +73,90 @@ images:
   variants:
   - current
 - distro: ubuntu
+  release: '24.04'
+  image: ubuntu:24.04
+  family: apt
+  released: 2024-04
+  id: ubuntu-24.04+ssg-fips
+  kind: hardening
+  profile: ssg-fips
+  harden_sshd_kex: ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: ubuntu
+  release: '24.04'
+  image: ubuntu:24.04
+  family: apt
+  released: 2024-04
+  id: ubuntu-24.04+ssg-cis-ubuntu2204
+  kind: hardening
+  profile: ssg-cis-ubuntu2204
+  harden_sshd_kex: curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: ubuntu
+  release: '24.04'
+  image: ubuntu:24.04
+  family: apt
+  released: 2024-04
+  id: ubuntu-24.04+ssg-cis-ubuntu2404
+  kind: hardening
+  profile: ssg-cis-ubuntu2404
+  harden_sshd_kex: sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: ubuntu
+  release: '24.04'
+  image: ubuntu:24.04
+  family: apt
+  released: 2024-04
+  id: ubuntu-24.04+ssg-cis-debian13
+  kind: hardening
+  profile: ssg-cis-debian13
+  harden_sshd_kex: mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: ubuntu
+  release: '24.04'
+  image: ubuntu:24.04
+  family: apt
+  released: 2024-04
+  id: ubuntu-24.04+ssg-stig-ordered
+  kind: hardening
+  profile: ssg-stig-ordered
+  harden_sshd_kex: ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: ubuntu
+  release: '24.04'
+  image: ubuntu:24.04
+  family: apt
+  released: 2024-04
+  id: ubuntu-24.04+konstruktoid
+  kind: hardening
+  profile: konstruktoid
+  harden_sshd_kex: curve25519-sha256@libssh.org,ecdh-sha2-nistp521,ecdh-sha2-nistp384,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: ubuntu
+  release: '24.04'
+  image: ubuntu:24.04
+  family: apt
+  released: 2024-04
+  id: ubuntu-24.04+devsec-chef
+  kind: hardening
+  profile: devsec-chef
+  harden_sshd_kex: curve25519-sha256@libssh.org,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: ubuntu
   release: '26.04'
   image: ubuntu:26.04
   family: apt
@@ -141,6 +225,90 @@ images:
   kind: hardening
   profile: ssh-audit-ubuntu2404
   harden_sshd_kex: sntrup761x25519-sha512@openssh.com,gss-curve25519-sha256-,curve25519-sha256,curve25519-sha256@libssh.org,diffie-hellman-group18-sha512,diffie-hellman-group-exchange-sha256,gss-group16-sha512-,diffie-hellman-group16-sha512
+  crypto_policy: null
+  variants:
+  - current
+- distro: ubuntu
+  release: '26.04'
+  image: ubuntu:26.04
+  family: apt
+  released: 2026-04
+  id: ubuntu-26.04+ssg-fips
+  kind: hardening
+  profile: ssg-fips
+  harden_sshd_kex: ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: ubuntu
+  release: '26.04'
+  image: ubuntu:26.04
+  family: apt
+  released: 2026-04
+  id: ubuntu-26.04+ssg-cis-ubuntu2204
+  kind: hardening
+  profile: ssg-cis-ubuntu2204
+  harden_sshd_kex: curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: ubuntu
+  release: '26.04'
+  image: ubuntu:26.04
+  family: apt
+  released: 2026-04
+  id: ubuntu-26.04+ssg-cis-ubuntu2404
+  kind: hardening
+  profile: ssg-cis-ubuntu2404
+  harden_sshd_kex: sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: ubuntu
+  release: '26.04'
+  image: ubuntu:26.04
+  family: apt
+  released: 2026-04
+  id: ubuntu-26.04+ssg-cis-debian13
+  kind: hardening
+  profile: ssg-cis-debian13
+  harden_sshd_kex: mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: ubuntu
+  release: '26.04'
+  image: ubuntu:26.04
+  family: apt
+  released: 2026-04
+  id: ubuntu-26.04+ssg-stig-ordered
+  kind: hardening
+  profile: ssg-stig-ordered
+  harden_sshd_kex: ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: ubuntu
+  release: '26.04'
+  image: ubuntu:26.04
+  family: apt
+  released: 2026-04
+  id: ubuntu-26.04+konstruktoid
+  kind: hardening
+  profile: konstruktoid
+  harden_sshd_kex: curve25519-sha256@libssh.org,ecdh-sha2-nistp521,ecdh-sha2-nistp384,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: ubuntu
+  release: '26.04'
+  image: ubuntu:26.04
+  family: apt
+  released: 2026-04
+  id: ubuntu-26.04+devsec-chef
+  kind: hardening
+  profile: devsec-chef
+  harden_sshd_kex: curve25519-sha256@libssh.org,diffie-hellman-group-exchange-sha256
   crypto_policy: null
   variants:
   - current
@@ -213,6 +381,90 @@ images:
   kind: hardening
   profile: ssh-audit-ubuntu2404
   harden_sshd_kex: sntrup761x25519-sha512@openssh.com,gss-curve25519-sha256-,curve25519-sha256,curve25519-sha256@libssh.org,diffie-hellman-group18-sha512,diffie-hellman-group-exchange-sha256,gss-group16-sha512-,diffie-hellman-group16-sha512
+  crypto_policy: null
+  variants:
+  - current
+- distro: debian
+  release: '13'
+  image: debian:trixie
+  family: apt
+  released: 2025-08
+  id: debian-13+ssg-fips
+  kind: hardening
+  profile: ssg-fips
+  harden_sshd_kex: ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: debian
+  release: '13'
+  image: debian:trixie
+  family: apt
+  released: 2025-08
+  id: debian-13+ssg-cis-ubuntu2204
+  kind: hardening
+  profile: ssg-cis-ubuntu2204
+  harden_sshd_kex: curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: debian
+  release: '13'
+  image: debian:trixie
+  family: apt
+  released: 2025-08
+  id: debian-13+ssg-cis-ubuntu2404
+  kind: hardening
+  profile: ssg-cis-ubuntu2404
+  harden_sshd_kex: sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: debian
+  release: '13'
+  image: debian:trixie
+  family: apt
+  released: 2025-08
+  id: debian-13+ssg-cis-debian13
+  kind: hardening
+  profile: ssg-cis-debian13
+  harden_sshd_kex: mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: debian
+  release: '13'
+  image: debian:trixie
+  family: apt
+  released: 2025-08
+  id: debian-13+ssg-stig-ordered
+  kind: hardening
+  profile: ssg-stig-ordered
+  harden_sshd_kex: ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: debian
+  release: '13'
+  image: debian:trixie
+  family: apt
+  released: 2025-08
+  id: debian-13+konstruktoid
+  kind: hardening
+  profile: konstruktoid
+  harden_sshd_kex: curve25519-sha256@libssh.org,ecdh-sha2-nistp521,ecdh-sha2-nistp384,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: debian
+  release: '13'
+  image: debian:trixie
+  family: apt
+  released: 2025-08
+  id: debian-13+devsec-chef
+  kind: hardening
+  profile: devsec-chef
+  harden_sshd_kex: curve25519-sha256@libssh.org,diffie-hellman-group-exchange-sha256
   crypto_policy: null
   variants:
   - current
@@ -300,6 +552,90 @@ images:
   crypto_policy: FIPS
   variants:
   - current
+- distro: fedora
+  release: '44'
+  image: fedora:44
+  family: dnf
+  released: 2026-04
+  id: fedora-44+ssg-fips
+  kind: hardening
+  profile: ssg-fips
+  harden_sshd_kex: ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: fedora
+  release: '44'
+  image: fedora:44
+  family: dnf
+  released: 2026-04
+  id: fedora-44+ssg-cis-ubuntu2204
+  kind: hardening
+  profile: ssg-cis-ubuntu2204
+  harden_sshd_kex: curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: fedora
+  release: '44'
+  image: fedora:44
+  family: dnf
+  released: 2026-04
+  id: fedora-44+ssg-cis-ubuntu2404
+  kind: hardening
+  profile: ssg-cis-ubuntu2404
+  harden_sshd_kex: sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: fedora
+  release: '44'
+  image: fedora:44
+  family: dnf
+  released: 2026-04
+  id: fedora-44+ssg-cis-debian13
+  kind: hardening
+  profile: ssg-cis-debian13
+  harden_sshd_kex: mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: fedora
+  release: '44'
+  image: fedora:44
+  family: dnf
+  released: 2026-04
+  id: fedora-44+ssg-stig-ordered
+  kind: hardening
+  profile: ssg-stig-ordered
+  harden_sshd_kex: ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: fedora
+  release: '44'
+  image: fedora:44
+  family: dnf
+  released: 2026-04
+  id: fedora-44+konstruktoid
+  kind: hardening
+  profile: konstruktoid
+  harden_sshd_kex: curve25519-sha256@libssh.org,ecdh-sha2-nistp521,ecdh-sha2-nistp384,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: fedora
+  release: '44'
+  image: fedora:44
+  family: dnf
+  released: 2026-04
+  id: fedora-44+devsec-chef
+  kind: hardening
+  profile: devsec-chef
+  harden_sshd_kex: curve25519-sha256@libssh.org,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
+  variants:
+  - current
 - distro: rocky
   release: '9'
   image: rockylinux/rockylinux:9
@@ -382,6 +718,90 @@ images:
   profile: policy-fips
   harden_sshd_kex: null
   crypto_policy: FIPS
+  variants:
+  - current
+- distro: rocky
+  release: '9'
+  image: rockylinux/rockylinux:9
+  family: dnf
+  released: 2022-07
+  id: rocky-9+ssg-fips
+  kind: hardening
+  profile: ssg-fips
+  harden_sshd_kex: ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: rocky
+  release: '9'
+  image: rockylinux/rockylinux:9
+  family: dnf
+  released: 2022-07
+  id: rocky-9+ssg-cis-ubuntu2204
+  kind: hardening
+  profile: ssg-cis-ubuntu2204
+  harden_sshd_kex: curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: rocky
+  release: '9'
+  image: rockylinux/rockylinux:9
+  family: dnf
+  released: 2022-07
+  id: rocky-9+ssg-cis-ubuntu2404
+  kind: hardening
+  profile: ssg-cis-ubuntu2404
+  harden_sshd_kex: sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: rocky
+  release: '9'
+  image: rockylinux/rockylinux:9
+  family: dnf
+  released: 2022-07
+  id: rocky-9+ssg-cis-debian13
+  kind: hardening
+  profile: ssg-cis-debian13
+  harden_sshd_kex: mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: rocky
+  release: '9'
+  image: rockylinux/rockylinux:9
+  family: dnf
+  released: 2022-07
+  id: rocky-9+ssg-stig-ordered
+  kind: hardening
+  profile: ssg-stig-ordered
+  harden_sshd_kex: ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: rocky
+  release: '9'
+  image: rockylinux/rockylinux:9
+  family: dnf
+  released: 2022-07
+  id: rocky-9+konstruktoid
+  kind: hardening
+  profile: konstruktoid
+  harden_sshd_kex: curve25519-sha256@libssh.org,ecdh-sha2-nistp521,ecdh-sha2-nistp384,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: rocky
+  release: '9'
+  image: rockylinux/rockylinux:9
+  family: dnf
+  released: 2022-07
+  id: rocky-9+devsec-chef
+  kind: hardening
+  profile: devsec-chef
+  harden_sshd_kex: curve25519-sha256@libssh.org,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
   variants:
   - current
 - distro: rocky
@@ -468,6 +888,90 @@ images:
   crypto_policy: FIPS
   variants:
   - current
+- distro: rocky
+  release: '10'
+  image: rockylinux/rockylinux:10
+  family: dnf
+  released: 2025-06
+  id: rocky-10+ssg-fips
+  kind: hardening
+  profile: ssg-fips
+  harden_sshd_kex: ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: rocky
+  release: '10'
+  image: rockylinux/rockylinux:10
+  family: dnf
+  released: 2025-06
+  id: rocky-10+ssg-cis-ubuntu2204
+  kind: hardening
+  profile: ssg-cis-ubuntu2204
+  harden_sshd_kex: curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: rocky
+  release: '10'
+  image: rockylinux/rockylinux:10
+  family: dnf
+  released: 2025-06
+  id: rocky-10+ssg-cis-ubuntu2404
+  kind: hardening
+  profile: ssg-cis-ubuntu2404
+  harden_sshd_kex: sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: rocky
+  release: '10'
+  image: rockylinux/rockylinux:10
+  family: dnf
+  released: 2025-06
+  id: rocky-10+ssg-cis-debian13
+  kind: hardening
+  profile: ssg-cis-debian13
+  harden_sshd_kex: mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: rocky
+  release: '10'
+  image: rockylinux/rockylinux:10
+  family: dnf
+  released: 2025-06
+  id: rocky-10+ssg-stig-ordered
+  kind: hardening
+  profile: ssg-stig-ordered
+  harden_sshd_kex: ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: rocky
+  release: '10'
+  image: rockylinux/rockylinux:10
+  family: dnf
+  released: 2025-06
+  id: rocky-10+konstruktoid
+  kind: hardening
+  profile: konstruktoid
+  harden_sshd_kex: curve25519-sha256@libssh.org,ecdh-sha2-nistp521,ecdh-sha2-nistp384,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: rocky
+  release: '10'
+  image: rockylinux/rockylinux:10
+  family: dnf
+  released: 2025-06
+  id: rocky-10+devsec-chef
+  kind: hardening
+  profile: devsec-chef
+  harden_sshd_kex: curve25519-sha256@libssh.org,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
+  variants:
+  - current
 - distro: almalinux
   release: '10'
   image: almalinux:10
@@ -550,5 +1054,89 @@ images:
   profile: policy-fips
   harden_sshd_kex: null
   crypto_policy: FIPS
+  variants:
+  - current
+- distro: almalinux
+  release: '10'
+  image: almalinux:10
+  family: dnf
+  released: 2025-05
+  id: almalinux-10+ssg-fips
+  kind: hardening
+  profile: ssg-fips
+  harden_sshd_kex: ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: almalinux
+  release: '10'
+  image: almalinux:10
+  family: dnf
+  released: 2025-05
+  id: almalinux-10+ssg-cis-ubuntu2204
+  kind: hardening
+  profile: ssg-cis-ubuntu2204
+  harden_sshd_kex: curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: almalinux
+  release: '10'
+  image: almalinux:10
+  family: dnf
+  released: 2025-05
+  id: almalinux-10+ssg-cis-ubuntu2404
+  kind: hardening
+  profile: ssg-cis-ubuntu2404
+  harden_sshd_kex: sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: almalinux
+  release: '10'
+  image: almalinux:10
+  family: dnf
+  released: 2025-05
+  id: almalinux-10+ssg-cis-debian13
+  kind: hardening
+  profile: ssg-cis-debian13
+  harden_sshd_kex: mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: almalinux
+  release: '10'
+  image: almalinux:10
+  family: dnf
+  released: 2025-05
+  id: almalinux-10+ssg-stig-ordered
+  kind: hardening
+  profile: ssg-stig-ordered
+  harden_sshd_kex: ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: almalinux
+  release: '10'
+  image: almalinux:10
+  family: dnf
+  released: 2025-05
+  id: almalinux-10+konstruktoid
+  kind: hardening
+  profile: konstruktoid
+  harden_sshd_kex: curve25519-sha256@libssh.org,ecdh-sha2-nistp521,ecdh-sha2-nistp384,ecdh-sha2-nistp256,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
+  variants:
+  - current
+- distro: almalinux
+  release: '10'
+  image: almalinux:10
+  family: dnf
+  released: 2025-05
+  id: almalinux-10+devsec-chef
+  kind: hardening
+  profile: devsec-chef
+  harden_sshd_kex: curve25519-sha256@libssh.org,diffie-hellman-group-exchange-sha256
+  crypto_policy: null
   variants:
   - current
