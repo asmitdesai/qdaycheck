@@ -1,6 +1,17 @@
 \section{Results}
 \label{sec:results}
 
+\paragraph{What each total counts.} Of the \nImages distribution images, \nImagesOK were
+provisioned; per-release results (\S\ref{sec:timeline}--\ref{sec:capable}) use their current-variant
+runs, of which \nSshCapable ship an OpenSSH that supports a PQ key exchange and \nTlsCapable an
+ML-KEM-capable OpenSSL. Client results (\S\ref{sec:clients}) cover the \nClImages images with at
+least one default TLS client, \nClPkgAgreeTotal of them with both a package-manager result and a
+default OpenSSL handshake; signing keys (\S\ref{sec:signing}) cover the \nSignImages images whose
+package manager trusts at least one key. Over all corpora the pipeline ran \nRuns image--variant
+pairs, \nRunsOK to completion. The scanner evaluation (\S\ref{sec:accuracy}) uses \nEvalRuns runs
+(\nEvalOs distribution and \nEvalHard hardening), which give \nAccSshdTotal SSH and \nAccTlsTotal TLS
+oracle answers.
+
 \begin{figure*}[t]
   \centering
   \IfFileExists{generated/fig-timeline.pdf}{\includegraphics[width=\textwidth]{generated/fig-timeline.pdf}}{\fbox{figure pending}}
@@ -34,7 +45,13 @@ Linux~2023 ships OpenSSH~9.9 and OpenSSL~3.5 yet negotiates neither.
 
 \paragraph{Outliers.} Photon~5, a 2023 release, has since been updated to OpenSSH~10.6 and
 negotiates \texttt{mlkem1024nistp384}, the only distribution whose default is the NIST-curve
-hybrid at the highest security level. Azure Linux~3 negotiates \texttt{sntrup761} in SSH but not
+hybrid at the highest security level~\cite{rfc10042}. No file in the image sets
+\texttt{KexAlgorithms}, and the same OpenSSH~10.6p2 prefers \texttt{mlkem768x25519} on Alpine
+edge, Debian sid, Fedora rawhide, Kali, and Wolfi, so this order, which also drops
+\texttt{curve25519} and \texttt{sntrup761}, is Photon's build default.
+% TODO(asmit): whether the mlkem1024nistp384 implementation itself is upstream OpenSSH 10.x or a
+% Photon patch is not settled by our data (the image has no rpm database to read the changelog).
+ Azure Linux~3 negotiates \texttt{sntrup761} in SSH but not
 ML-KEM in TLS, although its OpenSSL reports ML-KEM support (\S\ref{sec:capable}).
 
 Table~\ref{tab:latest} summarises the newest release of each distribution as a host built
@@ -122,7 +139,7 @@ capable & \nSshCapable \\
 capable & \nTlsCapable \\
 \quad default handshake does not use ML-KEM & \nTlsOff \\
 \qquad crypto-policy \texttt{DEFAULT} & \nTlsOffPolicy \\
-\qquad other (Azure Linux~3) & 1 \\
+\qquad provider not in default groups (Azure Linux~3) & 1 \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -139,13 +156,13 @@ we do not count these as lapses. The remaining \nSshOffMlkemPolicy ship an ML-KE
 behind a policy that omits it: Fedora~41 and~42, and, still supported today, RHEL~9, AlmaLinux~9,
 Rocky~9, Oracle Linux~9, CentOS Stream~9, and Amazon Linux~2023. Only these leave out an approved
 hybrid that the shipped software supports. For RHEL~9 this is also deliberate: in reply to our
-notice, a crypto-policies maintainer stated that PQ ``is intentionally opt-in on 9 through PQ
-subpolicy because of stability/compatibility'' \cpreply. Amazon Linux maintainers likewise replied that the AL2023
+notice, a crypto-policies maintainer confirmed that on RHEL~9 PQ is kept opt-in, through the
+\texttt{PQ} subpolicy, on purpose, for stability and compatibility \cpreply. Amazon Linux maintainers likewise replied that the AL2023
 default is intentional, pointed to the documented \texttt{DEFAULT:PQ} opt-in~\cite{al2023-pq}, and
 said that Amazon Linux~2027, in preview, enables PQ by default \alreply. In both cases the trade-off
 is a policy choice for a stable release, not an oversight, and the next major release changes it;
 its effect is that hosts which never opt in stay classical for the rest of the release's life.
-The opt-in itself works completely. With \texttt{update-crypto-policies --set DEFAULT:PQ} on
+The opt-in itself works completely. With \texttt{update-crypto-policies -{}-set DEFAULT:PQ} on
 RHEL~9, AlmaLinux~9, Rocky~9, Oracle Linux~9, CentOS Stream~9, and Amazon Linux~2023, all
 \nOptinFull of \nOptinRuns negotiate \texttt{mlkem768x25519-sha256} in SSH and
 \texttt{X25519MLKEM768} in TLS, and their package managers, \texttt{curl}, and Python offer ML-KEM;
@@ -153,15 +170,18 @@ the static scan predicts this in \nOptinStatic of \nOptinRuns. The gap on these 
 therefore one documented command per host, which is what makes its visibility, not its
 difficulty, the issue.
 
-The last TLS case is Azure Linux~3. Its \texttt{openssl list} reports ML-KEM although its OpenSSL
-is 3.3, which predates OpenSSL's own ML-KEM, so the support must come from a provider; we have not
-identified which provider or configuration file, and we do not attribute this case further.
+The last TLS case is Azure Linux~3. Its OpenSSL is 3.3, which predates OpenSSL's own ML-KEM; the
+ML-KEM that \texttt{openssl list} reports comes from Microsoft's SymCrypt-OpenSSL provider
+(\texttt{symcryptprovider.so}), which the distribution's patched OpenSSL loads by default and
+\texttt{/etc/pki/tls/openssl.cnf} prefers (\texttt{default\_properties = ?provider=symcryptprovider}).
+The provider adds the KEM, but OpenSSL~3.3's default TLS group list does not include it, so the
+default handshake uses X25519.
 
 openSUSE Leap~15.6 and SLE~BCI~15.6 ship the same OpenSSH~9.6p1 under a policy named
 \texttt{DEFAULT}, yet Leap's \texttt{sshd} offers \texttt{sntrup761} first and SLE~15.6's does not;
-SLE~15.7 does. Our data record the policy name but not the policy package version, so we can say
-only that the generated lists differ; the likely cause is a policy update that reached Leap's and
-SLE~15.7's repositories but not SLE~15.6's.
+SLE~15.7 does. The two images install the identical OpenSSH build (9.6p1-150600.6.34.1) but
+different builds of the same crypto-policies snapshot: 20230920.570ea89-150600.3.16.1 on Leap and
+-150600.3.12.1 on SLE~15.6; the policy build, not OpenSSH, decides.
 
 \paragraph{A natural experiment.} RHEL~9 and RHEL~10 (and their rebuilds) now ship the
 same upstream versions, OpenSSH~9.9p1~\cite{rhel98-rn} and OpenSSL~3.5.9, built from different
@@ -188,10 +208,13 @@ receive unless the distribution changes \texttt{DEFAULT}.
 
 \begin{figure*}[t]
   \centering
-  \IfFileExists{generated/fig-hardening.pdf}{\includegraphics[width=0.8\textwidth]{generated/fig-hardening.pdf}}{\fbox{figure pending}}
+  \IfFileExists{generated/fig-hardening.pdf}{\includegraphics[width=\textwidth]{generated/fig-hardening.pdf}}{\fbox{figure pending}}
   \Description{A grid with one row per distribution and one column per hardening profile; each cell names the SSH key exchange negotiated by the distribution's default client after hardening: ML-KEM, sntrup, classical, n/a, or no sshd.}
   \caption{SSH key exchange negotiated by each distribution's default client after applying each
-  hardening profile, against the distribution's default (first column). classical$^\ast$: the
+  hardening profile, against the distribution's default (first column). Profile codes are
+  defined in Table~\ref{tab:profiles} (Appendix~\ref{app:profiles}): STIG (DISA), CIS-A/CIS-D (CIS allow/deny list), MOZ (Mozilla),
+  DS-ANS/DS-CHEF (dev-sec Ansible/Chef), SSHA (ssh-audit), CaC-* (ComplianceAsCode values),
+  KONST (konstruktoid), CP-FUT/CP-FIPS (crypto-policies \texttt{FUTURE}/\texttt{FIPS}). classical$^\ast$: the
   hardened \texttt{sshd} still offers PQ, but the distribution's own client does not use it (a
   modern client would get PQ); n/a: the profile targets another OS family and was not applied;
   no sshd: the profile's list stops \texttt{sshd} from starting.}
@@ -215,7 +238,7 @@ make it worse; \nHardGained make it better. They are the CIS deny list and the d
 profile as a drop-in that sorts first (Appendix~\ref{app:profiles}); on Rocky~9 it precedes
 \texttt{50-redhat.conf}, which includes the crypto-policy back-end, and OpenSSH uses the first
 value it reads. dev-sec's list names \texttt{sntrup761} explicitly, and the CIS deny list's
-\texttt{-}-prefixed value subtracts from OpenSSH's compiled-in default, which offers it. A drop-in
+value, prefixed with \texttt{-}, subtracts from OpenSSH's compiled-in default, which offers it. A drop-in
 that sorts first thus bypasses the crypto policy entirely, which is also why every allow-list guide
 overrides it. \nHardProfilesNoPQ of the
 \nHardProfiles profiles never leave PQ offered on any release. Four behaviours appear.
@@ -228,7 +251,7 @@ the connection from Curve25519 to NIST P-256. These are the guides an organisati
 \emph{increase} security, and on these releases they reduce protection against recorded-traffic
 attacks.
 
-\paragraph{Pinned \texttt{sntrup761} loses ML-KEM.} The dev-sec Ansible collection,
+\paragraph{Pinned \texttt{sntrup761} loses ML-KEM\@.} The dev-sec Ansible collection,
 ssh-audit's Ubuntu guide, and ComplianceAsCode's CIS Ubuntu~24.04 and Debian~12 value do include
 PQ, but only \texttt{sntrup761}. On Debian~13 and Ubuntu~26.04 this replaces ML-KEM with the older
 KEM. The distribution-neutral dev-sec collection also runs on the RHEL family and Fedora~44, where
@@ -240,12 +263,12 @@ Debian~13, puts \texttt{mlkem768x25519-sha256} first and yields ML-KEM wherever 
 On Ubuntu~24.04 (OpenSSH~9.6), which does not, the same list is rejected and \texttt{sshd} does
 not start. A forward-looking list must therefore be written per OpenSSH version.
 
-\paragraph{Deny lists and policies keep PQ.} CIS's deny-list form removes only weak algorithms
+\paragraph{Deny lists and policies keep PQ\@.} CIS's deny-list form removes only weak algorithms
 and so keeps upstream's PQ default. The \texttt{FUTURE} policy keeps ML-KEM where \texttt{DEFAULT} has it (EL10, Fedora~44)
 and adds no PQ on EL9. \texttt{FIPS}
 yields \texttt{mlkem768nistp256} on EL10 and Fedora~44, but classical ECDH P-256 on EL9.
 
-\paragraph{TLS.} The same pattern holds for TLS, and shows a guide catching up. nginx, Apache
+\paragraph{TLS\@.} The same pattern holds for TLS, and shows a guide catching up. nginx, Apache
 httpd, and HAProxy with a certificate and nothing else accept ML-KEM from OpenSSL~3.5. Adding the
 curve list of Mozilla's server-side TLS guidelines up to version~5.7
 (\texttt{X25519:prime256v1:secp384r1}), which its configuration generator emitted for years and

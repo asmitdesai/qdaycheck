@@ -164,6 +164,7 @@ def numbers(all_rows) -> dict[str, object]:
     n["RunsOK"] = len(ok)
     n["Images"] = len({x["id"] for x in rows if (x.get("kind") or "os") == "os" and x.get("variant") != "live"})
     n["Distros"] = len({x["distro"] for x in cur})
+    n["ImagesOK"] = len(cur)  # images with a completed current-variant run
     yrs = [x["released"][:4] for x in cur if (x.get("released") or "")[:4].isdigit()]
     n["FirstYear"], n["LastYear"] = (min(yrs), max(yrs)) if yrs else ("?", "?")
 
@@ -437,6 +438,16 @@ def fig_timeline(rows, path):
     plt.close(fig)
 
 
+# Short codes for the hardening heatmap; same order and codes as Table 11 (Appendix C).
+PROFILE_CODES = {
+    "stig-ubuntu2404": "STIG", "cis-allowlist": "CIS-A", "cis-denylist": "CIS-D",
+    "mozilla-modern": "MOZ", "devsec-ansible": "DS-ANS", "ssh-audit-ubuntu2404": "SSHA",
+    "ssg-fips": "CaC-FIPS", "ssg-cis-ubuntu2204": "CaC-22", "ssg-cis-ubuntu2404": "CaC-24/D12",
+    "ssg-cis-debian13": "CaC-D13", "ssg-stig-ordered": "CaC-STIG", "devsec-chef": "DS-CHEF",
+    "konstruktoid": "KONST", "policy-future": "CP-FUT", "policy-fips": "CP-FIPS",
+}
+
+
 def fig_hardening(rows, path):
     import matplotlib
 
@@ -450,8 +461,9 @@ def fig_hardening(rows, path):
     if not hard:
         return
     targets = sorted({(x["distro"], x["release"]) for x in hard})
-    profiles = sorted({x["profile"] for x in hard})
-    cols = ["(distro default)"] + profiles
+    present = {x["profile"] for x in hard}
+    profiles = [p for p in PROFILE_CODES if p in present] + sorted(present - set(PROFILE_CODES))
+    cols = ["default"] + [PROFILE_CODES.get(p, p) for p in profiles]
 
     def st(neg):
         neg = neg or ""
@@ -468,7 +480,7 @@ def fig_hardening(rows, path):
         "fail": ("#555555", "no sshd"),
         "client": (C_OFF, "classical*"),
     }
-    fig, ax = plt.subplots(figsize=(7.0, 0.28 * len(targets) + 1.1))
+    fig, ax = plt.subplots(figsize=(7.0, 0.30 * len(targets) + 0.9))
     for i, t in enumerate(targets):
         vals = [st((cur.get(t) or {}).get("o_ssh_negotiated"))]
         for p in profiles:
@@ -482,20 +494,20 @@ def fig_hardening(rows, path):
             vals.append(v)
         for j, v in enumerate(vals):
             if v is None:
-                ax.text(j, i, "n/a", ha="center", va="center", fontsize=5.5, color="#999999")
+                ax.text(j, i, "n/a", ha="center", va="center", fontsize=6.5, color="#999999")
                 continue
             c, lab = cell[v]
             ax.add_patch(plt.Rectangle((j - 0.48, i - 0.45), 0.96, 0.9, color=c, lw=0))
-            ax.text(j, i, lab, ha="center", va="center", fontsize=5.5,
+            ax.text(j, i, lab, ha="center", va="center", fontsize=6.2 if len(lab) < 9 else 5.6,
                     color="white" if v != "sntrup" else TEXT)
     ax.set_xlim(-0.5, len(cols) - 0.5)
     ax.set_ylim(len(targets) - 0.5, -0.5)
-    ax.set_xticks(range(len(cols)), cols, rotation=30, ha="right", fontsize=6.5, color=TEXT)
-    ax.set_yticks(range(len(targets)), [f"{d} {r}" for d, r in targets], fontsize=6.5, color=TEXT)
+    ax.set_xticks(range(len(cols)), cols, rotation=40, ha="right", rotation_mode="anchor", fontsize=8, color=TEXT)
+    ax.set_yticks(range(len(targets)), [f"{d} {r}" for d, r in targets], fontsize=8, color=TEXT)
     ax.tick_params(length=0)
     for s in ax.spines.values():
         s.set_visible(False)
-    ax.set_title("SSH key exchange negotiated by the distro's default client", fontsize=8, color=TEXT, loc="left")
+    ax.set_title("SSH key exchange negotiated by the distro's default client", fontsize=9, color=TEXT, loc="left")
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)

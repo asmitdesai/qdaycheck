@@ -3,32 +3,32 @@
 
 Table~\ref{tab:profiles} lists each profile as applied. SSH profiles are written to
 a drop-in file in \texttt{/etc/ssh/sshd\_config.d/} whose name sorts first, so \texttt{sshd} reads it first;
-policy profiles run \texttt{update-crypto-policies --set}. Sources were fetched on
+policy profiles run \texttt{update-crypto-policies -{}-set}. Sources were fetched on
 8 and 9~December~2026 (ComplianceAsCode, konstruktoid, and dev-sec Chef from their default branches).
 
 \begin{table*}[h]
 \small
-\caption{Hardening profiles and the \texttt{KexAlgorithms} line or policy each applies.}
+\caption{Hardening profiles, their codes in Figure~\ref{fig:hardening}, and the \texttt{KexAlgorithms} line or policy each applies.}
 \label{tab:profiles}
-\begin{tabular}{>{\raggedright\arraybackslash}p{0.25\textwidth}>{\raggedright\arraybackslash}p{0.69\textwidth}}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.62\textwidth}@{}}
 \toprule
-profile & setting \\
+code & profile & setting \\
 \midrule
-DISA STIG Ubuntu 24.04, UBTU-24-100840 & \texttt{ecdh-sha2-nistp521, ecdh-sha2-nistp384, ecdh-sha2-nistp256, diffie-hellman-group-exchange-sha256, diffie-hellman-group16-sha512, diffie-hellman-group14-sha256} \\
-CIS Distribution Independent Linux v2.0.0, 5.2.15 (allow list) & \texttt{curve25519-sha256, curve25519-sha256@libssh.org, diffie-hellman-group14-sha256, diffie-hellman-group16-sha512, diffie-hellman-group18-sha512, ecdh-sha2-nistp521, ecdh-sha2-nistp384, ecdh-sha2-nistp256, diffie-hellman-group-exchange-sha256} \\
-CIS Debian 12 v1.1.0, 5.1.12 (deny list) & \texttt{-diffie-hellman-group1-sha1, diffie-hellman-group14-sha1, diffie-hellman-group-exchange-sha1} \\
-Mozilla OpenSSH guidelines, Modern & \texttt{curve25519-sha256@libssh.org, ecdh-sha2-nistp521, ecdh-sha2-nistp384, ecdh-sha2-nistp256, diffie-hellman-group-exchange-sha256} \\
-dev-sec ansible-collection-hardening (OpenSSH 8.5+) & \texttt{sntrup761x25519-sha512@openssh.com, curve25519-sha256@libssh.org, diffie-hellman-group-exchange-sha256} \\
-ssh-audit, Ubuntu 24.04 server guide & \texttt{sntrup761x25519-sha512@openssh.com, gss-curve25519-sha256-, curve25519-sha256, curve25519-sha256@libssh.org, diffie-hellman-group18-sha512, diffie-hellman-group-exchange-sha256, gss-group16-sha512-, diffie-hellman-group16-sha512} (Debian and Ubuntu only) \\
-ComplianceAsCode \texttt{sshd\_strong\_kex}, default/PCI-DSS (FIPS) & \texttt{ecdh-sha2-nistp256, ecdh-sha2-nistp384, ecdh-sha2-nistp521, diffie-hellman-group-exchange-sha256, diffie-hellman-group16-sha512, diffie-hellman-group18-sha512, diffie-hellman-group14-sha256} \\
-ComplianceAsCode, \texttt{cis\_ubuntu2204} & \texttt{curve25519-sha256, curve25519-sha256@libssh.org, ecdh-sha2-nistp256, ecdh-sha2-nistp384, ecdh-sha2-nistp521, diffie-hellman-group-exchange-sha256, diffie-hellman-group16-sha512, diffie-hellman-group18-sha512, diffie-hellman-group14-sha256} \\
-ComplianceAsCode, \texttt{cis\_ubuntu2404} / \texttt{cis\_debian12} & \texttt{sntrup761x25519-sha512@openssh.com}, then the \texttt{cis\_ubuntu2204} list \\
-ComplianceAsCode, \texttt{cis\_debian13} & \texttt{mlkem768x25519-sha256, sntrup761x25519-sha512@openssh.com}, then the \texttt{cis\_ubuntu2204} list \\
-ComplianceAsCode STIG (ordered), Ubuntu 22.04/24.04, SLE & \texttt{ecdh-sha2-nistp256, ecdh-sha2-nistp384, ecdh-sha2-nistp521, diffie-hellman-group-exchange-sha256} \\
-dev-sec chef-ssh-hardening (OpenSSH 6.6+) & \texttt{curve25519-sha256@libssh.org, diffie-hellman-group-exchange-sha256} \\
-konstruktoid/hardening \texttt{scripts/sshdconfig} & \texttt{curve25519-sha256@libssh.org, ecdh-sha2-nistp521, ecdh-sha2-nistp384, ecdh-sha2-nistp256, diffie-hellman-group-exchange-sha256} \\
-crypto-policies \texttt{FUTURE} & \texttt{update-crypto-policies --set FUTURE} (Fedora and RHEL family) \\
-crypto-policies \texttt{FIPS} & \texttt{update-crypto-policies --set FIPS} (Fedora and RHEL family) \\
+STIG & DISA STIG Ubuntu 24.04, UBTU-24-100840 & \texttt{ecdh-sha2-nistp521, ecdh-sha2-nistp384, ecdh-sha2-nistp256, diffie-hellman-group-exchange-sha256, diffie-hellman-group16-sha512, diffie-hellman-group14-sha256} \\
+CIS-A & CIS Distribution Independent Linux v2.0.0, 5.2.15 (allow list) & \texttt{curve25519-sha256, curve25519-sha256@libssh.org, diffie-hellman-group14-sha256, diffie-hellman-group16-sha512, diffie-hellman-group18-sha512, ecdh-sha2-nistp521, ecdh-sha2-nistp384, ecdh-sha2-nistp256, diffie-hellman-group-exchange-sha256} \\
+CIS-D & CIS Debian 12 v1.1.0, 5.1.12 (deny list) & \texttt{-diffie-hellman-group1-sha1, diffie-hellman-group14-sha1, diffie-hellman-group-exchange-sha1} \\
+MOZ & Mozilla OpenSSH guidelines, Modern & \texttt{curve25519-sha256@libssh.org, ecdh-sha2-nistp521, ecdh-sha2-nistp384, ecdh-sha2-nistp256, diffie-hellman-group-exchange-sha256} \\
+DS-ANS & dev-sec ansible-collection-hardening (OpenSSH 8.5+) & \texttt{sntrup761x25519-sha512@openssh.com, curve25519-sha256@libssh.org, diffie-hellman-group-exchange-sha256} \\
+SSHA & ssh-audit, Ubuntu 24.04 server guide & \texttt{sntrup761x25519-sha512@openssh.com, gss-curve25519-sha256-, curve25519-sha256, curve25519-sha256@libssh.org, diffie-hellman-group18-sha512, diffie-hellman-group-exchange-sha256, gss-group16-sha512-, diffie-hellman-group16-sha512} (Debian and Ubuntu only) \\
+CaC-FIPS & ComplianceAsCode \texttt{sshd\_strong\_kex}, default/PCI-DSS (FIPS) & \texttt{ecdh-sha2-nistp256, ecdh-sha2-nistp384, ecdh-sha2-nistp521, diffie-hellman-group-exchange-sha256, diffie-hellman-group16-sha512, diffie-hellman-group18-sha512, diffie-hellman-group14-sha256} \\
+CaC-22 & ComplianceAsCode, \texttt{cis\_ubuntu2204} & \texttt{curve25519-sha256, curve25519-sha256@libssh.org, ecdh-sha2-nistp256, ecdh-sha2-nistp384, ecdh-sha2-nistp521, diffie-hellman-group-exchange-sha256, diffie-hellman-group16-sha512, diffie-hellman-group18-sha512, diffie-hellman-group14-sha256} \\
+CaC-24/D12 & ComplianceAsCode, \texttt{cis\_ubuntu2404} / \texttt{cis\_debian12} & \texttt{sntrup761x25519-sha512@openssh.com}, then the \texttt{cis\_ubuntu2204} list \\
+CaC-D13 & ComplianceAsCode, \texttt{cis\_debian13} & \texttt{mlkem768x25519-sha256, sntrup761x25519-sha512@openssh.com}, then the \texttt{cis\_ubuntu2204} list \\
+CaC-STIG & ComplianceAsCode STIG (ordered), Ubuntu 22.04/24.04, SLE & \texttt{ecdh-sha2-nistp256, ecdh-sha2-nistp384, ecdh-sha2-nistp521, diffie-hellman-group-exchange-sha256} \\
+DS-CHEF & dev-sec chef-ssh-hardening (OpenSSH 6.6+) & \texttt{curve25519-sha256@libssh.org, diffie-hellman-group-exchange-sha256} \\
+KONST & konstruktoid/hardening \texttt{scripts/sshdconfig} & \texttt{curve25519-sha256@libssh.org, ecdh-sha2-nistp521, ecdh-sha2-nistp384, ecdh-sha2-nistp256, diffie-hellman-group-exchange-sha256} \\
+CP-FUT & crypto-policies \texttt{FUTURE} & \texttt{update-crypto-policies -{}-set FUTURE} (Fedora and RHEL family) \\
+CP-FIPS & crypto-policies \texttt{FIPS} & \texttt{update-crypto-policies -{}-set FIPS} (Fedora and RHEL family) \\
 \bottomrule
 \end{tabular}
 \end{table*}

@@ -1,17 +1,18 @@
 \section{Background}
 \label{sec:background}
 
-\paragraph{Hybrid key exchange in SSH.} SSH negotiates its key exchange from two ordered name
+\paragraph{Hybrid key exchange in SSH\@.} SSH negotiates its key exchange from two ordered name
 lists: the client's first algorithm that the server also offers wins. OpenSSH added
 \texttt{sntrup761x25519-sha512@openssh.com}, combining the NTRU Prime KEM with X25519, in 8.5,
 included it in the default server list in 8.9, and made it the default first choice in
 9.0~\cite{openssh-pq}. OpenSSH 9.9 added \texttt{mlkem768x25519-sha256}, based on ML-KEM-768, which
-became the default in 10.0; OpenSSH 10.1 warns when a connection uses a non-PQ exchange. A
-NIST-curve variant, \texttt{mlkem768nistp256-sha256}, serves FIPS deployments. Because the client
+became the default in 10.0; OpenSSH 10.1 warns when a connection uses a non-PQ exchange.
+RFC~10042 also defines NIST-curve variants, \texttt{mlkem768nistp256-sha256} and
+\texttt{mlkem1024nistp384-sha384}, for FIPS deployments~\cite{rfc10042}. Because the client
 order decides, a PQ-capable server still runs a classical exchange with a client that does not
 list PQ first, and vice versa.
 
-\paragraph{Hybrid key exchange in TLS.} In TLS~1.3~\cite{rfc8446} the client sends key shares for
+\paragraph{Hybrid key exchange in TLS\@.} In TLS~1.3~\cite{rfc8446} the client sends key shares for
 its preferred groups in \texttt{supported\_groups}. A server that supports none of the shared groups
 but another listed group answers with a HelloRetryRequest naming the group it wants. OpenSSL 3.5
 places \texttt{X25519MLKEM768}~\cite{tls-mlkem} first in its default group list. Go added

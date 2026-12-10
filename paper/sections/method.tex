@@ -1,18 +1,17 @@
 \section{The \tool Scanner}
 \label{sec:tool}
 
-\tool is a Python package that runs on Linux and macOS. It scans the live host, an unpacked
-filesystem (\texttt{--root}), or a container image (\texttt{--image}). On a live host it prefers to
+\tool is the instrument for our static view: a Python scanner for Linux and macOS that we describe
+only as far as the measurement depends on it. It scans the live host, an unpacked
+filesystem (\texttt{-{}-root}), or a container image (\texttt{-{}-image}). On a live host it prefers to
 ask the software (\texttt{sshd -T}, \texttt{ssh -G}, \texttt{openssl version}); on a filesystem it
 parses configuration files, follows OpenSSL \texttt{.include} directives and
 crypto-policy back-ends, and falls back to each OpenSSH or OpenSSL version's built-in defaults,
 which it keeps in a data file with sources. Every inventory item records whether it was
 \emph{exact} (asked the software), \emph{configured} (read from a file), or a \emph{default}.
 
-\paragraph{Rules.} \tool evaluates 19 rules in four areas (Table~\ref{tab:rules}). Each finding
-carries a severity, the evidence with file and line, why it matters, and a fix. Findings combine
-into a 0--100 readiness score. This paper evaluates only the SSH and TLS rules; the certificate and
-trust-store rules are part of the tool but outside the scope of our measurement.
+\paragraph{Rules.} \tool evaluates 19 rules in four areas (Table~\ref{tab:rules}), each finding
+with its evidence (file and line). This paper uses only the SSH and TLS rules.
 
 \begin{table}[t]
 \small
@@ -34,30 +33,26 @@ Trust (1)$^\ast$ & system trust store (including the macOS keychain) by key type
 \end{tabular}
 \end{table}
 
-\paragraph{Outputs.} \tool emits JSON, a CycloneDX~1.6 cryptographic bill of materials
-(CBOM)~\cite{cyclonedx}, and a local web dashboard. A \texttt{--redact} option removes host names,
-key comments, and certificate names so that reports can be shared, which we use for our own data.
+\paragraph{Outputs.} \tool emits JSON and a CycloneDX~1.6 cryptographic bill of materials
+(CBOM)~\cite{cyclonedx}; its \texttt{-{}-redact} option, which we use for our own data, removes
+host names, key comments, and certificate names.
 
 \paragraph{Probes.} Two network probes need no PQ cryptography on the scanning side. The SSH probe
 reads the server's version banner and \texttt{KEXINIT} name lists, which the server sends before any
 key is exchanged. The TLS probe offers a ClientHello whose only key share is
 \texttt{X25519MLKEM768} together with a classical group in \texttt{supported\_groups}: a server that
 accepts ML-KEM continues the handshake, and one that does not sends a HelloRetryRequest for the
-classical group. Both probes let an administrator check a live service, and let our pipeline observe
-each image from outside.
+classical group. Our pipeline uses both to observe each image from outside.
 
 \paragraph{Comparison.} Table~\ref{tab:tools} compares \tool with related open-source tools, as of
 their releases in December 2026. ssh-audit~\cite{sshaudit} and testssl.sh~\cite{testssl} audit one
 live SSH or TLS endpoint from the network. pqc-readiness~\cite{aclater} (v2.4.0) is the closest
 tool: it scans a Linux host or an offline root filesystem, reads the configuration files of common
 TLS servers (nginx, Apache, HAProxy, PostgreSQL), inventories package-signing keys, and emits a CBOM
-and SARIF. Its static analysis of SSH and TLS is close to \tool's, and our head-to-head shows the
-two are equally accurate where they give a verdict (\S\ref{sec:accuracy}). \tool's differences
-are practical rather than conceptual: it treats macOS as a first-class target, including the
-system TLS stack and the keychain, and it probes live endpoints over the network. We do not count
-the scanner as a main contribution; it is the instrument, and we release it so that the
-measurement can be reproduced. In our pipeline, package-signing keys are parsed by a separate
-script, not by \tool.
+and SARIF. Its static analysis of SSH and TLS is close to \tool's, and the two are equally
+accurate where they give a verdict (\S\ref{sec:accuracy}); \tool adds macOS and network probes.
+We do not count the scanner as a contribution: it is the instrument, released so that the
+measurement can be reproduced. Package-signing keys are parsed by a separate script.
 
 \begin{table}[t]
 \small
@@ -78,8 +73,6 @@ TLS server config files & -- & \checkmark & -- & -- \\
 Package-signing keys & -- & \checkmark & -- & -- \\
 Remote endpoint probe & \checkmark & -- & \checkmark & \checkmark \\
 Local services by handshake & \checkmark & $\circ$ & -- & -- \\
-CBOM output & \checkmark & \checkmark & -- & -- \\
-Dashboard & \checkmark & -- & -- & -- \\
 Validated vs.\ handshakes$^\dagger$ & \checkmark & \checkmark & -- & -- \\
 \bottomrule
 \end{tabular}}
@@ -159,7 +152,7 @@ crypto policy instead~\cite{ssg-strong-kex}. We therefore apply the FIPS value t
 the crypto-policy profiles to the RHEL family.
 Appendix~\ref{app:profiles} gives each profile's exact setting and source.
 
-\paragraph{macOS.} macOS has no container images. We scan GitHub's macOS~15 and~26 runners and a
+\paragraph{macOS\@.} macOS has no container images. We scan GitHub's macOS~15 and~26 runners and a
 stock consumer Mac (Apple silicon, macOS~27.2.1), using only Apple's own binaries.
 
 \subsection{Variants}
@@ -184,7 +177,7 @@ We install nothing else and change no configuration, except in the hardening run
 \label{sec:views}
 
 \paragraph{Static.} We export the provisioned container's filesystem and run \tool on it with
-\texttt{--root}, so the scanner sees only files. We run pqc-readiness on the same filesystem. A separate script attributes every ELF binary to the TLS
+\texttt{-{}-root}, so the scanner sees only files. We run pqc-readiness on the same filesystem. A separate script attributes every ELF binary to the TLS
 stacks it carries: dynamically or statically linked OpenSSL and its version, BoringSSL, GnuTLS,
 rustls and its crypto provider, Go's \texttt{crypto/tls} with the binary's embedded build
 settings, and the JDK, and another parses every package-signing key the package manager trusts.

@@ -34,7 +34,7 @@ permissions:
 
 jobs:
   shard:
-    if: ${{ inputs.cloud != 'yes' && inputs.cloud != 'boot' }}
+    if: ${{ inputs.cloud != 'yes' && inputs.cloud != 'boot' && inputs.cloud != 'diag' }}
     runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
     timeout-minutes: 300
     strategy:
@@ -126,6 +126,7 @@ jobs:
 
   macos:
     # GitHub's macOS runners: one result per macOS release they offer.
+    if: ${{ inputs.cloud != 'diag' }}
     strategy:
       fail-fast: false
       matrix:
@@ -148,6 +149,7 @@ jobs:
 
   live:
     # Popular servers with a minimal TLS config, probed for ML-KEM.
+    if: ${{ inputs.cloud != 'diag' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -168,9 +170,27 @@ jobs:
           path: results/
           if-no-files-found: ignore
 
+  diag:
+    # cloud=diag: print package provenance for a few images (measure/diag.sh); no results.
+    if: ${{ inputs.cloud == 'diag' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo '{"registry-mirrors": ["https://mirror.gcr.io"]}' | sudo tee /etc/docker/daemon.json
+          sudo systemctl restart docker
+      - name: Provenance checks
+        run: |
+          run() { docker run --rm -e QD_ID="$1" -e QD_FAM="$2" -v "$PWD/measure/diag.sh:/diag.sh:ro" "$3" sh /diag.sh; }
+          run photon-5.0 tdnf photon@sha256:3d7e9a35fd55277a056d9e1c54841e6b862a8df7e0caa56fa9c0453969f5329d
+          run azurelinux-3.0 tdnf mcr.microsoft.com/azurelinux/base/core@sha256:d0364d7a968b9f88631fd0c84b007339d9598b5fcdb2e9bfda0a8c898f7ba742
+          run sle-bci-15.6 zypper registry.suse.com/bci/bci-base@sha256:c4bd6f1a43a3d80e9345e75a0e115e9a34daee55120ad4ba2f14d71bd29ba1eb
+          run opensuse-leap-15.6 zypper opensuse/leap@sha256:79be7751205ea84559990fb76b1bec71e38d6fad41c70a4f6c921b803b58f421
+
   aggregate:
     needs: [shard, cloud, cloudboot, macos, live]
-    if: always()
+    if: ${{ always() && inputs.cloud != 'diag' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
