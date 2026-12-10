@@ -116,6 +116,7 @@ QUESTIONS = {
 
 def eval_rows(ok):
     return [x for x in ok if (x.get("kind") or "os") in ("os", "hardening") and b(x.get("b_ok"))
+            and x.get("profile") != "policy-default-pq"
             and (x.get("platform") or "linux/amd64") == "linux/amd64"]
 
 
@@ -216,7 +217,6 @@ def numbers(all_rows) -> dict[str, object]:
     a, t = agree("o_sshd_pq", "w_ssh_pq", ev)
     n["AccWireAgree"], n["AccWireTotal"] = a, t
     fams = _profile_families()
-    ev = [x for x in ev if x.get("profile") != OPTIN]
     evh = [x for x in ev if x.get("kind") == "hardening"]
     n["EvalOs"] = len(ev) - len(evh)
     n["EvalHard"] = len(evh)
@@ -301,6 +301,12 @@ def numbers(all_rows) -> dict[str, object]:
                               for u, v in bpairs)
     n["BootSameTls"] = sum((u.get("o_tls_negotiated") or "") == (v.get("o_tls_negotiated") or "") for u, v in bpairs)
     n["BootWireAgree"] = sum(b(u.get("w_ssh_pq")) == b(u.get("o_sshd_pq")) for u, _ in bpairs)
+    # the vendors' documented opt-in (DEFAULT:PQ) on EL9 and AL2023
+    opt = [x for x in all_rows if x.get("profile") == OPTIN and x.get("status") == "ok"]
+    n["OptinRuns"] = len(opt)
+    n["OptinFull"] = sum(1 for x in opt if (x.get("o_ssh_negotiated") or "").startswith("mlkem")
+                         and b(x.get("o_tls_negotiated_pq")) and x.get("cl_pkgmgr") == "pq")
+    n["OptinStatic"] = sum(1 for x in opt if b(x.get("s_sshd_pq")) and b(x.get("s_tls_pq_first")))
 
     client_numbers(rows, n)
     n["BaseImages"] = len(base)

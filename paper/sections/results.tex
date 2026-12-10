@@ -144,6 +144,13 @@ default is intentional, pointed to the documented \texttt{DEFAULT:PQ} opt-in~\ci
 said that Amazon Linux~2027, in preview, enables PQ by default \alreply. In both cases the trade-off
 is a policy choice for a stable release, not an oversight, and the next major release changes it;
 its effect is that hosts which never opt in stay classical for the rest of the release's life.
+The opt-in itself works completely. With \texttt{update-crypto-policies --set DEFAULT:PQ} on
+RHEL~9, AlmaLinux~9, Rocky~9, Oracle Linux~9, CentOS Stream~9, and Amazon Linux~2023, all
+\nOptinFull of \nOptinRuns negotiate \texttt{mlkem768x25519-sha256} in SSH and
+\texttt{X25519MLKEM768} in TLS, and their package managers, \texttt{curl}, and Python offer ML-KEM;
+the static scan predicts this in \nOptinStatic of \nOptinRuns. The gap on these releases is
+therefore one documented command per host, which is what makes its visibility, not its
+difficulty, the issue.
 
 The last TLS case is Azure Linux~3. Its \texttt{openssl list} reports ML-KEM although its OpenSSL
 is 3.3, which predates OpenSSL's own ML-KEM, so the support must come from a provider; we have not
