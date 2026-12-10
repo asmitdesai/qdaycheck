@@ -4,8 +4,9 @@
 \paragraph{Recommendations.} For \emph{distributions} that use crypto policies: include ML-KEM key
 exchange in \texttt{DEFAULT} as soon as the shipped OpenSSH and OpenSSL support it, as EL10 and
 Fedora~43 did, and consider making the change in supported releases such as RHEL~9, where it is
-currently an opt-in subpolicy. Red Hat keeps ML-KEM opt-in on RHEL~9 for stability and compatibility,
-and that weighs against changing a stable release's default; the opt-in then needs to be visible,
+currently an opt-in subpolicy. Red Hat and Amazon keep ML-KEM opt-in on RHEL~9 and AL2023 for
+stability and compatibility, and enable it by default in the next major release (EL10, Amazon
+Linux~2027); that weighs against changing a stable release's default; the opt-in then needs to be visible,
 for instance in compliance profiles and scanner findings, because a host that never opts in stays
 classical. Leaving out the non-NIST \texttt{sntrup761} was a defensible compliance choice; leaving
 a FIPS~203 hybrid that the shipped libraries already support opt-in is, by count of supported
