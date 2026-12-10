@@ -21,7 +21,12 @@ how much of the Internet negotiates PQ. They see only the end result: a server t
 classical key exchange. They cannot say which layer was responsible, and so cannot say whom to
 tell or what to change.
 
-This paper measures the layers directly, from inside the host. We ask four questions.
+This paper measures the layers directly, from inside the host. We follow one chain through
+SSH, TLS, hardening guides, and application images: whether the installed software is
+\emph{capable} of a PQ exchange, whether its effective configuration \emph{enables} it, and whether
+the host's own servers and clients \emph{use} it, inbound and outbound. Each break in the chain has
+a different owner: upstream, the distribution's build or policy, the administrator's hardening
+guide, or the image maintainer. We ask four questions.
 \begin{enumerate}
   \item[\textbf{RQ1}] How has the default PQ posture of Linux distributions evolved release by
     release, and how long does an upstream default take to reach each distribution?

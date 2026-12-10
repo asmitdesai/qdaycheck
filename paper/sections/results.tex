@@ -430,10 +430,17 @@ where the oracle answered it: \nPqrSshdTruth for \texttt{sshd} and \nPqrTlsTruth
 without \texttt{sshd} or \texttt{openssl} have no oracle answer). The oracle and the external
 probe agreed on \texttt{sshd}'s offer in all \nAccWireTotal of these runs.
 
-\paragraph{What the SSH number tests.} \texttt{sshd -T} reads the same files the static scanner
-reads, so for SSH the comparison mostly tests the scanner's parser and its table of built-in
-defaults, not an independent observation. The TLS oracle is a real handshake and is more
-independent.
+\paragraph{What the numbers test.} Two kinds of agreement must be kept apart. \texttt{sshd -T}
+reads the same files the static scanner reads, so agreement with it is \emph{configuration-parsing}
+agreement: it tests the scanner's parser and its table of built-in defaults, not an independent
+observation. Runtime ground truth comes from observing traffic: the wire probe reads the
+\texttt{KEXINIT} that the running \texttt{sshd} actually sends, which matched \texttt{sshd -T} in all
+\nAccWireTotal runs, so the scanner's \texttt{sshd} verdicts also hold against observed behaviour; and
+the TLS oracle is a real default-client-to-default-server handshake. What a file-only scanner adds
+is not a better answer than asking the running software, but an answer where the software cannot be
+run or asked: unpacked images in a registry or CI pipeline, golden images before deployment, and
+offline root filesystems, together with the file responsible for each verdict, which a version
+check cannot give.
 
 \paragraph{Baseline.} A version-only rule (\texttt{sshd} offers PQ iff OpenSSH $\geq$ 8.9; TLS is PQ
 iff OpenSSL $\geq$ 3.5, both from the statically detected version) is right on

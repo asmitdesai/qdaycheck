@@ -18,19 +18,33 @@ For \emph{image maintainers}: rebase on a distribution with OpenSSL~3.5, and for
 the embedded \texttt{GODEBUG}. For \emph{scanners and auditors}: report ``PQ-capable but not
 offered'' as its own finding, and verify version-based conclusions against the running software.
 
-\paragraph{Lessons for measurement.} Three lessons generalise. First, container base images are
-not hosts: most ship no SSH server, so a corpus must install the distribution's defaults to say
-anything about them. Second, today's packages and release-day packages answer different questions;
-for the three distributions where we can reconstruct both, they agree on adoption delay, but they
-need not in general. Third, ground truth is cheap when the software can be asked: running
-\texttt{sshd -T} and a default handshake turned two silent scanner bugs into measurable errors.
+\paragraph{One chain, several owners.} Read together, the results locate where the chain from
+capability to use breaks. Capability is no longer the bottleneck: the newest release of every distribution
+(Table~\ref{tab:latest}) ships OpenSSH~9.8 or later. Enablement is where PQ is lost, and the owner
+differs by layer: OpenSSH~8.5--8.8's own build defaults, the distribution's crypto policy (\nSshOffPolicy
+SSH and \nTlsOffPolicy TLS cases), and the administrator's hardening guide (\nHardLost of
+\nHardPQBase configurations). Use then follows enablement rather than capability: a host's own
+package manager matched its system TLS default in all \nClPkgAgree images we could compare, and
+application images inherit their base image's library unless a runtime setting such as Go's
+\texttt{GODEBUG} overrides it. A fix at one layer is therefore undone by the next: a distribution
+that enables ML-KEM loses it again under a classical allow list, and a server that offers PQ still
+connects out classically if the host's policy omits it.
+
+\paragraph{Lessons for measurement.} Container base images are not hosts: most ship no SSH
+server, so a corpus must install the distribution's defaults. Ground truth is cheap when the
+software can be asked: \texttt{sshd -T} and a default handshake turned two silent scanner bugs
+into measurable errors.
 
 \paragraph{Limitations.} We measure defaults, not deployments. Every count weights each release
 equally, so an end-of-life Fedora counts as much as RHEL~9; our numbers say what releases ship, not
-how many hosts are affected. Joining our released banner and \texttt{KEXINIT} fingerprints
-(\S\ref{sec:banners}) with an Internet-wide SSH scan would attribute observed classical servers to
-releases and causes and turn these counts into prevalence estimates; we leave that join to future
-work. Container images may differ from cloud and VM images of the same release; the official cloud
+how many hosts are affected. Two views narrow this: Table~\ref{tab:latest} lists only each
+distribution's newest release, and among releases still supported today the ML-KEM policy gap is
+concentrated in \nSshOffMlkemNotFedora releases: RHEL~9, its rebuilds, and Amazon Linux~2023. Joining our released banner and \texttt{KEXINIT} fingerprints
+(\S\ref{sec:banners}) with an Internet-wide SSH scan would turn these counts into prevalence
+estimates. We deferred it because it needs scan data that records full \texttt{KEXINIT} name lists,
+which the large scan datasets offer only under commercial or research-access agreements that we
+did not have for this submission; for the final version we plan to attempt this join if such
+access is granted, and to report the responses to our remaining notices. Container images may differ from cloud and VM images of the same release; the official cloud
 images we booted behave like their containers (\S\ref{sec:validity}), but provider-customised
 images (as GitHub's macOS runners show) can differ. Adoption delays are measured to stable releases, not to development archives. Our main dataset is amd64; on arm64 the PQ outcomes are identical
 (\S\ref{sec:validity}). Release-day state is
