@@ -2,7 +2,7 @@
 \label{sec:tool}
 
 \tool is a Python package that runs on Linux and macOS. It scans the live host, an unpacked
-filesystem (\texttt{--root}), or a container image (\texttt{--image}). On a live host it prefers to
+filesystem (\texttt{-{}-root}), or a container image (\texttt{-{}-image}). On a live host it prefers to
 ask the software (\texttt{sshd -T}, \texttt{ssh -G}, \texttt{openssl version}); on a filesystem it
 parses configuration files, follows OpenSSL \texttt{.include} directives and
 crypto-policy back-ends, and falls back to each OpenSSH or OpenSSL version's built-in defaults,
@@ -35,7 +35,7 @@ Trust (1)$^\ast$ & system trust store (including the macOS keychain) by key type
 \end{table}
 
 \paragraph{Outputs.} \tool emits JSON, a CycloneDX~1.6 cryptographic bill of materials
-(CBOM)~\cite{cyclonedx}, and a local web dashboard. A \texttt{--redact} option removes host names,
+(CBOM)~\cite{cyclonedx}, and a local web dashboard. A \texttt{-{}-redact} option removes host names,
 key comments, and certificate names so that reports can be shared, which we use for our own data.
 
 \paragraph{Probes.} Two network probes need no PQ cryptography on the scanning side. The SSH probe
@@ -159,7 +159,7 @@ crypto policy instead~\cite{ssg-strong-kex}. We therefore apply the FIPS value t
 the crypto-policy profiles to the RHEL family.
 Appendix~\ref{app:profiles} gives each profile's exact setting and source.
 
-\paragraph{macOS.} macOS has no container images. We scan GitHub's macOS~15 and~26 runners and a
+\paragraph{macOS\@.} macOS has no container images. We scan GitHub's macOS~15 and~26 runners and a
 stock consumer Mac (Apple silicon, macOS~27.2.1), using only Apple's own binaries.
 
 \subsection{Variants}
@@ -184,7 +184,7 @@ We install nothing else and change no configuration, except in the hardening run
 \label{sec:views}
 
 \paragraph{Static.} We export the provisioned container's filesystem and run \tool on it with
-\texttt{--root}, so the scanner sees only files. We run pqc-readiness on the same filesystem. A separate script attributes every ELF binary to the TLS
+\texttt{-{}-root}, so the scanner sees only files. We run pqc-readiness on the same filesystem. A separate script attributes every ELF binary to the TLS
 stacks it carries: dynamically or statically linked OpenSSL and its version, BoringSSL, GnuTLS,
 rustls and its crypto provider, Go's \texttt{crypto/tls} with the binary's embedded build
 settings, and the JDK, and another parses every package-signing key the package manager trusts.
