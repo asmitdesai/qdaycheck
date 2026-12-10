@@ -1,6 +1,17 @@
 \section{Results}
 \label{sec:results}
 
+\paragraph{What each total counts.} Of the \nImages distribution images, \nImagesOK were
+provisioned; per-release results (\S\ref{sec:timeline}--\ref{sec:capable}) use their current-variant
+runs, of which \nSshCapable ship an OpenSSH that supports a PQ key exchange and \nTlsCapable an
+ML-KEM-capable OpenSSL. Client results (\S\ref{sec:clients}) cover the \nClImages images with at
+least one default TLS client, \nClPkgAgreeTotal of them with both a package-manager result and a
+default OpenSSL handshake; signing keys (\S\ref{sec:signing}) cover the \nSignImages images whose
+package manager trusts at least one key. Over all corpora the pipeline ran \nRuns image--variant
+pairs, \nRunsOK to completion. The scanner evaluation (\S\ref{sec:accuracy}) uses \nEvalRuns runs
+(\nEvalOs distribution and \nEvalHard hardening), which give \nAccSshdTotal SSH and \nAccTlsTotal TLS
+oracle answers.
+
 \begin{figure*}[t]
   \centering
   \IfFileExists{generated/fig-timeline.pdf}{\includegraphics[width=\textwidth]{generated/fig-timeline.pdf}}{\fbox{figure pending}}
@@ -34,7 +45,13 @@ Linux~2023 ships OpenSSH~9.9 and OpenSSL~3.5 yet negotiates neither.
 
 \paragraph{Outliers.} Photon~5, a 2023 release, has since been updated to OpenSSH~10.6 and
 negotiates \texttt{mlkem1024nistp384}, the only distribution whose default is the NIST-curve
-hybrid at the highest security level. Azure Linux~3 negotiates \texttt{sntrup761} in SSH but not
+hybrid at the highest security level~\cite{rfc10042}. No file in the image sets
+\texttt{KexAlgorithms}, and the same OpenSSH~10.6p2 prefers \texttt{mlkem768x25519} on Alpine
+edge, Debian sid, Fedora rawhide, Kali, and Wolfi, so this order, which also drops
+\texttt{curve25519} and \texttt{sntrup761}, is Photon's build default.
+% TODO(asmit): whether the mlkem1024nistp384 implementation itself is upstream OpenSSH 10.x or a
+% Photon patch is not settled by our data (the image has no rpm database to read the changelog).
+ Azure Linux~3 negotiates \texttt{sntrup761} in SSH but not
 ML-KEM in TLS, although its OpenSSL reports ML-KEM support (\S\ref{sec:capable}).
 
 Table~\ref{tab:latest} summarises the newest release of each distribution as a host built
@@ -122,7 +139,7 @@ capable & \nSshCapable \\
 capable & \nTlsCapable \\
 \quad default handshake does not use ML-KEM & \nTlsOff \\
 \qquad crypto-policy \texttt{DEFAULT} & \nTlsOffPolicy \\
-\qquad other (Azure Linux~3) & 1 \\
+\qquad provider not in default groups (Azure Linux~3) & 1 \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -153,15 +170,18 @@ the static scan predicts this in \nOptinStatic of \nOptinRuns. The gap on these 
 therefore one documented command per host, which is what makes its visibility, not its
 difficulty, the issue.
 
-The last TLS case is Azure Linux~3. Its \texttt{openssl list} reports ML-KEM although its OpenSSL
-is 3.3, which predates OpenSSL's own ML-KEM, so the support must come from a provider; we have not
-identified which provider or configuration file, and we do not attribute this case further.
+The last TLS case is Azure Linux~3. Its OpenSSL is 3.3, which predates OpenSSL's own ML-KEM; the
+ML-KEM that \texttt{openssl list} reports comes from Microsoft's SymCrypt-OpenSSL provider
+(\texttt{symcryptprovider.so}), which the distribution's patched OpenSSL loads by default and
+\texttt{/etc/pki/tls/openssl.cnf} prefers (\texttt{default\_properties = ?provider=symcryptprovider}).
+The provider adds the KEM, but OpenSSL~3.3's default TLS group list does not include it, so the
+default handshake uses X25519.
 
 openSUSE Leap~15.6 and SLE~BCI~15.6 ship the same OpenSSH~9.6p1 under a policy named
 \texttt{DEFAULT}, yet Leap's \texttt{sshd} offers \texttt{sntrup761} first and SLE~15.6's does not;
-SLE~15.7 does. Our data record the policy name but not the policy package version, so we can say
-only that the generated lists differ; the likely cause is a policy update that reached Leap's and
-SLE~15.7's repositories but not SLE~15.6's.
+SLE~15.7 does. The two images install the identical OpenSSH build (9.6p1-150600.6.34.1) but
+different builds of the same crypto-policies snapshot: 20230920.570ea89-150600.3.16.1 on Leap and
+-150600.3.12.1 on SLE~15.6; the policy build, not OpenSSH, decides.
 
 \paragraph{A natural experiment.} RHEL~9 and RHEL~10 (and their rebuilds) now ship the
 same upstream versions, OpenSSH~9.9p1~\cite{rhel98-rn} and OpenSSL~3.5.9, built from different
@@ -218,7 +238,7 @@ make it worse; \nHardGained make it better. They are the CIS deny list and the d
 profile as a drop-in that sorts first (Appendix~\ref{app:profiles}); on Rocky~9 it precedes
 \texttt{50-redhat.conf}, which includes the crypto-policy back-end, and OpenSSH uses the first
 value it reads. dev-sec's list names \texttt{sntrup761} explicitly, and the CIS deny list's
-\texttt{-}-prefixed value subtracts from OpenSSH's compiled-in default, which offers it. A drop-in
+value, prefixed with \texttt{-}, subtracts from OpenSSH's compiled-in default, which offers it. A drop-in
 that sorts first thus bypasses the crypto policy entirely, which is also why every allow-list guide
 overrides it. \nHardProfilesNoPQ of the
 \nHardProfiles profiles never leave PQ offered on any release. Four behaviours appear.

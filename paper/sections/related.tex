@@ -24,6 +24,24 @@ and an accuracy evaluation of both scanners against that ground truth. ssh-audit
 CBOM standards~\cite{cyclonedx} and source-code scanners such as IBM's sonar-cryptography plugin
 inventory cryptography in code~\cite{ibm-cbom}; \tool inventories it on deployed hosts.
 
+\paragraph{Cryptographic defaults and their removal.} Network measurements have long shown that
+cryptographic defaults shape what is deployed and that weak options leave slowly. Kotzias et al.\
+followed TLS deployment over six years and found obsolete versions and cipher suites lingering long after
+better ones existed~\cite{kotzias2018}; Adrian et al.\ showed that a few widely shared default
+Diffie-Hellman groups let one precomputation threaten a large share of servers~\cite{adrian2015}.
+Migrations away from broken algorithms take years even after a public attack: SHA-1 was still
+accepted in the PGP Web of Trust when Leurent and Peyrin exploited it with the first chosen-prefix
+collision~\cite{leurent2020}, and a CCC workshop report names migration and cryptographic agility
+as open problems for the PQ transition~\cite{ott2019}. We study the reverse case, a better
+algorithm already shipped whose adoption is held back by configuration.
+
+\paragraph{Hardening guides and configuration.} Dietrich et al.\ studied, with system operators,
+how security misconfigurations arise and are handled~\cite{dietrich2018}.
+Stöckle et al.\ argue that security-configuration guides should be authored and tested like code,
+because large organisations apply them to many systems at once~\cite{stoeckle2022}. We measure a
+consequence of guides that were written before PQ defaults existed: applied as intended, they
+remove those defaults.
+
 \paragraph{Containers and defaults.} Prior studies of Docker Hub found that official and community
 images carry outdated packages with known vulnerabilities~\cite{shu2017}. Our results show the
 cryptographic analogue: an image's TLS posture is frozen at its base image's OpenSSL. Work on

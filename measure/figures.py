@@ -164,6 +164,7 @@ def numbers(all_rows) -> dict[str, object]:
     n["RunsOK"] = len(ok)
     n["Images"] = len({x["id"] for x in rows if (x.get("kind") or "os") == "os" and x.get("variant") != "live"})
     n["Distros"] = len({x["distro"] for x in cur})
+    n["ImagesOK"] = len(cur)  # images with a completed current-variant run
     yrs = [x["released"][:4] for x in cur if (x.get("released") or "")[:4].isdigit()]
     n["FirstYear"], n["LastYear"] = (min(yrs), max(yrs)) if yrs else ("?", "?")
 

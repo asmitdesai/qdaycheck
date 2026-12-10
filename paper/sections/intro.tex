@@ -57,10 +57,10 @@ equally; they describe what each release ships, not how many hosts run it (\S\re
     supported (\S\ref{sec:capable}). For TLS, \nTlsOff of \nTlsCapable ML-KEM-capable releases do
     not negotiate it, \nTlsOffPolicy because of the same policy. RHEL~9 and~10 ship the same
     upstream OpenSSH and OpenSSL versions; only the policy makes one classical and the other PQ.
-  \item \textbf{Clients inherit the policy.} Package managers, \texttt{curl}, and Python offer
-    ML-KEM exactly when the system default does, so on RHEL~9 and Amazon Linux~2023 even package
-    downloads are classical; a second TLS library (GnuTLS in Ubuntu's \texttt{wget}) can lag
-    on an otherwise PQ host (\S\ref{sec:clients}).
+    The vendors document this opt-in and call it deliberate, and we agree it is defensible for a
+    stable release. It still matters: nothing on the host says that an available PQ exchange is
+    switched off, a version-based inventory reports such hosts as PQ-capable (\S\ref{sec:accuracy}),
+    and the same policy keeps the host's outbound connections classical as well.
   \item \textbf{Hardening guides remove PQ.} We apply \nHardProfiles published hardening profiles
     to current releases of the OS family each one targets. Of \nHardPQBase configurations whose
     unhardened \texttt{sshd} offers PQ, \nHardLost (\nHardLostPct\%) no longer offer it. Guides written
@@ -68,6 +68,10 @@ equally; they describe what each release ships, not how many hosts run it (\S\re
     \texttt{sntrup761}, which RHEL-family clients cannot speak (\S\ref{sec:hardening}). The TLS
     equivalent holds: the curve list Mozilla recommended until May 2026, still in many deployed
     configurations, makes nginx, Apache, and HAProxy refuse ML-KEM; its current list fixes this.
+  \item \textbf{Clients inherit the policy.} Package managers, \texttt{curl}, and Python offer
+    ML-KEM exactly when the system default does, so on RHEL~9 and Amazon Linux~2023 even package
+    downloads are classical; a second TLS library (GnuTLS in Ubuntu's \texttt{wget}) can lag
+    on an otherwise PQ host (\S\ref{sec:clients}).
   \item \textbf{Time to a stable release differs by an order of magnitude.} Ubuntu offered PQ in
     the release that shipped with OpenSSH's first PQ default, and Alpine within a month; both
     shipped ML-KEM within six months; Debian's first

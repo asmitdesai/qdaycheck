@@ -6,8 +6,9 @@ lists: the client's first algorithm that the server also offers wins. OpenSSH ad
 \texttt{sntrup761x25519-sha512@openssh.com}, combining the NTRU Prime KEM with X25519, in 8.5,
 included it in the default server list in 8.9, and made it the default first choice in
 9.0~\cite{openssh-pq}. OpenSSH 9.9 added \texttt{mlkem768x25519-sha256}, based on ML-KEM-768, which
-became the default in 10.0; OpenSSH 10.1 warns when a connection uses a non-PQ exchange. A
-NIST-curve variant, \texttt{mlkem768nistp256-sha256}, serves FIPS deployments. Because the client
+became the default in 10.0; OpenSSH 10.1 warns when a connection uses a non-PQ exchange.
+RFC~10042 also defines NIST-curve variants, \texttt{mlkem768nistp256-sha256} and
+\texttt{mlkem1024nistp384-sha384}, for FIPS deployments~\cite{rfc10042}. Because the client
 order decides, a PQ-capable server still runs a classical exchange with a client that does not
 list PQ first, and vice versa.
 
