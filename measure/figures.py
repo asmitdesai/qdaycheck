@@ -403,6 +403,8 @@ def fig_timeline(rows, path):
     import matplotlib
 
     matplotlib.use("Agg")
+    matplotlib.rcParams["pdf.fonttype"] = 42  # TrueType, not Type 3 (submission checkers flag Type 3)
+    matplotlib.rcParams["font.family"] = ["Liberation Sans", "DejaVu Sans"]
     import matplotlib.pyplot as plt
 
     cur = [x for x in os_rows(rows) if ym(x.get("released"))]
@@ -439,6 +441,8 @@ def fig_hardening(rows, path):
     import matplotlib
 
     matplotlib.use("Agg")
+    matplotlib.rcParams["pdf.fonttype"] = 42  # TrueType, not Type 3 (submission checkers flag Type 3)
+    matplotlib.rcParams["font.family"] = ["Liberation Sans", "DejaVu Sans"]
     import matplotlib.pyplot as plt
 
     cur = {(x["distro"], x["release"]): x for x in os_rows(rows)}
