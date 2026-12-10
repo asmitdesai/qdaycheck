@@ -1,0 +1,17 @@
+\section{Open Science}
+\label{app:artifact}
+
+We release every artifact needed to reproduce and extend this study; reviewers can access them
+at \artifacturl.
+\begin{itemize}
+\item \tool, the scanner, with its rules, test suite, and synthetic fixtures.
+\item The measurement pipeline (\texttt{measure/}): corpus definitions with image digests and
+  archive dates, provisioning scripts, the hardening profiles with their sources, the oracle and
+  wire probes, the live-server recipes, and the CI workflow that runs it all.
+\item The raw per-run JSON results, the derived \texttt{features.csv}, and the script that
+  generates every number, table, and figure in this paper from it.
+\end{itemize}
+A full run needs only a GitHub account or any Linux machine with Docker; the release-day variant
+needs network access to the distributions' archives. The one exception to full release is the
+consumer Mac: we publish its report after removing the host name, user name, home-directory
+paths, personal SSH keys, and key fingerprints, as described in the ethics appendix.

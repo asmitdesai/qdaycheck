@@ -1,0 +1,76 @@
+% ACM AsiaCCS 2027 round 2 submission (double-blind).
+% Submit by Dec 11 2026 AoE at https://asiaccs27cycle2.hotcrp.com
+% Limit: 12 pages of body; bibliography + appendices up to 10 more pages.
+% Ethics and Open Science appendices: at most half a page each, after the references.
+% Keep CCS concepts, keywords and rights information (CFP rule).
+\documentclass[sigconf,anonymous]{acmart}
+\acmConference[ASIA CCS '27]{ACM Asia Conference on Computer and Communications Security}{July 12--16, 2027}{Macau, China}
+\acmYear{2027}
+
+\usepackage{xspace}
+\xspaceaddexceptions{\%}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+
+% Double-blind: the tool keeps its public name only after acceptance.
+\newif\ifanon \anontrue
+\ifanon
+  \newcommand{\tool}{\textsc{PQScan}\xspace}
+  \newcommand{\artifacturl}{\url{https://anonymous.4open.science/r/pq-host-measurement/}}
+  % the issue was filed under the author's account, so it is not cited while anonymous
+  \newcommand{\cpreply}{(maintainer reply to our notice; link withheld for anonymity)}
+  \newcommand{\alreply}{(maintainer reply to our notice; link withheld for anonymity)}
+\else
+  \newcommand{\tool}{\textsf{qdaycheck}\xspace}
+  \newcommand{\artifacturl}{\url{https://github.com/asmitdesai/qdaycheck}}
+  \newcommand{\cpreply}{\cite{cp-issue66}}
+  \newcommand{\alreply}{\cite{al-issue1169}}
+\fi
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\InputIfFileExists{generated/numbers.tex}{}{\input{numbers-placeholder}}
+
+\begin{document}
+\sloppy
+
+\title{Capable but Off: Measuring the Default Post-Quantum Posture of Linux and macOS Hosts}
+
+\author{Anonymous Author(s)}
+\affiliation{\institution{Submission \#TODO}\country{}}
+
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+<concept><concept_id>10002978.10003014.10003015</concept_id><concept_desc>Security and privacy~Security protocols</concept_desc><concept_significance>500</concept_significance></concept>
+<concept><concept_id>10002978.10003006.10003007</concept_id><concept_desc>Security and privacy~Operating systems security</concept_desc><concept_significance>300</concept_significance></concept>
+<concept><concept_id>10003033.10003079.10011704</concept_id><concept_desc>Networks~Network measurement</concept_desc><concept_significance>500</concept_significance></concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Security and privacy~Security protocols}
+\ccsdesc[300]{Security and privacy~Operating systems security}
+\ccsdesc[500]{Networks~Network measurement}
+
+\keywords{post-quantum cryptography, ML-KEM, SSH, TLS, measurement, Linux distributions, crypto policy, hardening}
+
+\maketitle
+
+\input{sections/intro}
+\input{sections/background}
+\input{sections/method}
+\input{sections/results}
+\input{sections/related}
+\input{sections/discussion}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+\appendix
+\input{sections/ethics}
+\input{sections/openscience}
+\input{sections/appendix}
+
+\end{document}

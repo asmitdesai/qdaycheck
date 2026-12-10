@@ -11,6 +11,7 @@
 \usepackage{xspace}
 \xspaceaddexceptions{\%}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{multirow}
 
 % Double-blind: the tool keeps its public name only after acceptance.
@@ -30,6 +31,7 @@
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 \newcommand{\Description}[1]{}
 
+\providecommand{\Description}[2][]{}
 \InputIfFileExists{generated/numbers.tex}{}{\input{numbers-placeholder}}
 
 \begin{document}
@@ -58,5 +60,6 @@
 \appendix
 \input{sections/ethics}
 \input{sections/appendix}
+\input{sections/openscience}
 
 \end{document}

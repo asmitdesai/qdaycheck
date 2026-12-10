@@ -4,6 +4,7 @@
 \begin{figure*}[t]
   \centering
   \IfFileExists{generated/fig-timeline.pdf}{\includegraphics[width=\textwidth]{generated/fig-timeline.pdf}}{\fbox{figure pending}}
+  \Description{Two dot plots, SSH on the left and TLS on the right, with one row per distribution and release dates from 2013 to 2026 on the x-axis. Each release is a dot marked PQ by default, capable but off, or not capable.}
   \caption{Default PQ posture of every distribution release with today's packages. Left: does
   \texttt{sshd} offer a PQ key exchange? Right: do the image's default TLS client and server
   negotiate ML-KEM? Diamonds mark releases whose software could, but whose configuration does
@@ -188,6 +189,7 @@ receive unless the distribution changes \texttt{DEFAULT}.
 \begin{figure*}[t]
   \centering
   \IfFileExists{generated/fig-hardening.pdf}{\includegraphics[width=0.8\textwidth]{generated/fig-hardening.pdf}}{\fbox{figure pending}}
+  \Description{A grid with one row per distribution and one column per hardening profile; each cell names the SSH key exchange negotiated by the distribution's default client after hardening: ML-KEM, sntrup, classical, n/a, or no sshd.}
   \caption{SSH key exchange negotiated by each distribution's default client after applying each
   hardening profile, against the distribution's default (first column). classical$^\ast$: the
   hardened \texttt{sshd} still offers PQ, but the distribution's own client does not use it (a
