@@ -1,0 +1,68 @@
+# The vendors' documented PQ opt-in (update-crypto-policies --set DEFAULT:PQ) on EL9 and AL2023
+images:
+- distro: rhel-ubi
+  release: '9'
+  image: registry.access.redhat.com/ubi9/ubi
+  family: dnf
+  released: 2022-05
+  id: rhel-ubi-9+default-pq
+  kind: hardening
+  profile: policy-default-pq
+  crypto_policy: DEFAULT:PQ
+  variants:
+  - current
+- distro: almalinux
+  release: '9'
+  image: almalinux:9
+  family: dnf
+  released: 2022-05
+  id: almalinux-9+default-pq
+  kind: hardening
+  profile: policy-default-pq
+  crypto_policy: DEFAULT:PQ
+  variants:
+  - current
+- distro: rocky
+  release: '9'
+  image: rockylinux/rockylinux:9
+  family: dnf
+  released: 2022-07
+  id: rocky-9+default-pq
+  kind: hardening
+  profile: policy-default-pq
+  crypto_policy: DEFAULT:PQ
+  variants:
+  - current
+- distro: oraclelinux
+  release: '9'
+  image: oraclelinux:9
+  family: dnf
+  released: 2022-07
+  id: oraclelinux-9+default-pq
+  kind: hardening
+  profile: policy-default-pq
+  crypto_policy: DEFAULT:PQ
+  variants:
+  - current
+- distro: centos-stream
+  release: '9'
+  image: quay.io/centos/centos:stream9
+  family: dnf
+  released: 2021-12
+  id: centos-stream-9+default-pq
+  kind: hardening
+  profile: policy-default-pq
+  crypto_policy: DEFAULT:PQ
+  variants:
+  - current
+- distro: amazonlinux
+  release: '2023'
+  image: amazonlinux:2023
+  family: dnf
+  released: 2023-03
+  id: amazonlinux-2023+default-pq
+  kind: hardening
+  profile: policy-default-pq
+  crypto_policy: DEFAULT:PQ
+  variants:
+  - current

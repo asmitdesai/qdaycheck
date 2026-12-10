@@ -41,6 +41,12 @@ profiles:
     families: [dnf]
     crypto_policy: FIPS
   # --- added 2026-12-09: ComplianceAsCode (SCAP Security Guide, used by OpenSCAP) and two popular scripts
+  - id: policy-default-pq
+    title: crypto-policies DEFAULT:PQ, the documented PQ opt-in on RHEL 9.8+ and AL2023
+    source: https://docs.aws.amazon.com/linux/al2023/ug/crypto-policies-pq.html
+    families: [dnf]
+    crypto_policy: DEFAULT:PQ
+    optin_only: true   # measured in corpus/optin.yaml on EL9/AL2023, not part of the hardening matrix
   - id: ssg-fips
     title: ComplianceAsCode sshd_strong_kex, default and PCI-DSS value (FIPS-approved KEX)
     source: https://github.com/ComplianceAsCode/content/blob/master/linux_os/guide/services/ssh/sshd_strong_kex.var

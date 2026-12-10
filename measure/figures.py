@@ -76,12 +76,15 @@ def _profile_families():
         return {}
 
 
+OPTIN = "policy-default-pq"  # the vendors' documented opt-in, measured separately (corpus/optin.yaml)
+
+
 def hard_rows(rows, applicable_only=True):
     """Hardened runs; by default only where the profile targets the image's OS family."""
     fams = _profile_families()
     out = []
     for x in rows:
-        if x.get("kind") != "hardening" or x.get("status") != "ok":
+        if x.get("kind") != "hardening" or x.get("status") != "ok" or x.get("profile") == OPTIN:
             continue
         f = fams.get(x.get("profile"))
         if applicable_only and f and x.get("family") not in f:
@@ -213,6 +216,7 @@ def numbers(all_rows) -> dict[str, object]:
     a, t = agree("o_sshd_pq", "w_ssh_pq", ev)
     n["AccWireAgree"], n["AccWireTotal"] = a, t
     fams = _profile_families()
+    ev = [x for x in ev if x.get("profile") != OPTIN]
     evh = [x for x in ev if x.get("kind") == "hardening"]
     n["EvalOs"] = len(ev) - len(evh)
     n["EvalHard"] = len(evh)

@@ -17,7 +17,7 @@ rows = []
 for t in prof["targets"]:
     base = os_images[t]
     for p in prof["profiles"]:
-        if p.get("families") and base["family"] not in p["families"]:
+        if p.get("optin_only") or (p.get("families") and base["family"] not in p["families"]):
             continue
         rows.append(
             {
