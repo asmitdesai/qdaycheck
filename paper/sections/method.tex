@@ -124,7 +124,10 @@ total & \nImages & & \\
 \end{table}
 
 \paragraph{Application images.} We add \nApps widely pulled application images in eight
-categories (Table~\ref{tab:apps}). We scan them as published, since their TLS stack is part of the image.
+categories (Table~\ref{tab:apps}), chosen by hand to cover common server roles: 45 are Docker
+Official Images and the rest are the vendors' own images, at their default tag. They are not a
+sample weighted by pulls or production use, so we report them per image. We scan them as
+published, since their TLS stack is part of the image.
 
 \paragraph{Clients.} Inside each running image we point every installed TLS client
 (\texttt{openssl s\_client}, \texttt{curl}, \texttt{wget}, Python's \texttt{urllib}, and the package

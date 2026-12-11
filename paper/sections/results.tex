@@ -240,7 +240,11 @@ profile as a drop-in that sorts first (Appendix~\ref{app:profiles}); on Rocky~9 
 value it reads. dev-sec's list names \texttt{sntrup761} explicitly, and the CIS deny list's
 value, prefixed with \texttt{-}, subtracts from OpenSSH's compiled-in default, which offers it. A drop-in
 that sorts first thus bypasses the crypto policy entirely, which is also why every allow-list guide
-overrides it. \nHardProfilesNoPQ of the
+overrides it. Placement matters only where another file sets \texttt{KexAlgorithms}: placed after
+\texttt{50-redhat.conf} (a later-sorting drop-in, or the main \texttt{sshd\_config} below its
+\texttt{Include}), the same line would be ignored on the RHEL family and the policy's own result
+would stand, classical on EL9 and ML-KEM on EL10. Our numbers describe each profile taking effect, as
+its authors intend. \nHardProfilesNoPQ of the
 \nHardProfiles profiles never leave PQ offered on any release. Four behaviours appear.
 
 \paragraph{Classical allow lists remove PQ everywhere.} The DISA STIG for Ubuntu~24.04, the CIS
@@ -460,7 +464,9 @@ the scanner's accuracy. With both fixed, it agrees with the oracle on every run 
 set (Table~\ref{tab:h2h}). These fixes were informed by the same images, so this second figure is
 in-sample. Seven of the hardening profiles (\nHeldRuns runs) were added after the last change to the
 scanner, and no change followed them: on these held-out runs the static \texttt{sshd} verdict
-matched the oracle in \nHeldSshdAgree of \nHeldSshdTotal. A third bug produced no disagreement and so was invisible to this comparison:
+matched the oracle in \nHeldSshdAgree of \nHeldSshdTotal. These are accuracy figures for
+this corpus; distributions or configuration styles it does not contain may expose further parser
+gaps. A third bug produced no disagreement and so was invisible to this comparison:
 on 31 EL7/EL8-era, Fedora, openSUSE, and Photon runs the static scan found no OpenSSL at all,
 because Red Hat and SUSE builds insert a tag (\texttt{FIPS}) into the library's version string and
 Photon's 1.0.2 release letters run past \texttt{z}. The scanner then reported no ML-KEM-capable
